@@ -84,7 +84,7 @@ reviewed patch) with tight self-checks; Claude reviews its whole diff as its own
     # <absolute path to this skill> = the "Base directory for this skill:" path shown when this skill is invoked
     # <scratch> = the absolute path of a directory only this session uses (its scratchpad, or one made once with
     #   `mktemp -d`); write that path out everywhere, inside prompt files too: nothing expands it there
-    SCRIPT=<absolute path to this skill>/scripts/four-eyes.mjs
+    SCRIPT="<absolute path to this skill>/scripts/four-eyes.mjs"
     node "$SCRIPT" <label> --prompt-file "<scratch>/msg.md"      # or --message "..."
 
 - **One label per task, reused**: it holds Codex's thread, so send only what's new.
@@ -120,7 +120,8 @@ reviewed patch) with tight self-checks; Claude reviews its whole diff as its own
   or `--reset` it if its old thread can go. That's a check, not a reservation:
   name the label after the task, and check that the first call's status line says
   `action=start`; if it says `resume`, that review isn't fresh: redo it on a new
-  label.
+  label. A retry after a usage limit is the exception: it resumes the thread its own
+  first attempt started, which is as fresh as the label was.
 - Unless the user authorizes it, don't give Codex private data. Write the limits
   as an allowlist of paths it may read; naming private folders, even to forbid
   them, leaks them. Ask it to pass the same limits to any sub-agent. The allowlist
