@@ -151,6 +151,10 @@ test("edits only regular files inside the checkout", (t) => {
   assert.match(linkedDirectory.stderr, /outside its checkout/);
   assert.equal(readFileSync(join(outside, "target.yml"), "utf8"), source);
 
+  const directory = run(join(clone, ".github", "workflows"));
+  assert.equal(directory.status, 1);
+  assert.match(directory.stderr, /isn't a regular file/);
+
   const regular = run(join(clone, ".github", "workflows", "ci.yml"));
   assert.equal(regular.status, 0, regular.stderr);
   assert.ok(readFileSync(join(clone, ".github", "workflows", "ci.yml"), "utf8").includes("persist-credentials: false"));

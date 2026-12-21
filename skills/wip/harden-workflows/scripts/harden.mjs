@@ -204,11 +204,13 @@ export function harden(original, pins) {
   }).join("");
 }
 
-// Edits only a regular file inside the checkout it names: not a symbolic link, and, for a path under `.github/`, not
-// reached through a linked directory that leads out of that checkout. A clone's files come from its contributors.
+// Edits only a regular file: not a symbolic link, and, for a path under `.github/`, not reached through a linked
+// directory that leads out of the folder holding that `.github`. A clone's files come from its contributors.
 export function requireEditableFile(path) {
   const absolute = resolve(path);
-  if (lstatSync(absolute).isSymbolicLink()) throw new Error("refusing to edit a symbolic link");
+  const stat = lstatSync(absolute);
+  if (stat.isSymbolicLink()) throw new Error("refusing to edit a symbolic link");
+  if (!stat.isFile()) throw new Error("refusing to edit something that isn't a regular file");
   const real = realpathSync(absolute);
   if (real !== resolve(realpathSync(dirname(absolute)), basename(absolute))) throw new Error("refusing to edit a symbolic link");
   const marker = `${sep}.github${sep}`;
