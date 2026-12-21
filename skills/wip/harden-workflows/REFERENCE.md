@@ -111,8 +111,8 @@ Registry notes:
 - `fetch-workflows.sh <owner> <out-dir> [repo...]`: needs `gh` authenticated; reads each repository's default branch
   through the API, so it sees only repositories that login can read. Default: every non-archived repository the owner
   owns. Refuses a non-empty `out-dir`; writes `<out-dir>/<repo>/<workflow file>`.
-- `audit.mjs <dir>`: reads that layout (for a clone, pass `<clone>/.github`) and prints TSV with a header row. It
-  parses with the `yaml` package, which it loads and runs, taking the first copy it finds: in a `node_modules` beside
+- `audit.mjs <dir>`: reads that layout and prints TSV with a header row; `audit.mjs --clone <clone>` reads one clone's
+  `.github/workflows` instead. It parses with the `yaml` package, which it loads and runs, taking the first copy it finds: in a `node_modules` beside
   the script or in a folder above it (wherever the skill is installed, a project included), then from the current
   directory and the folders above it, then `NODE_PATH`. Install `yaml` in a tooling directory you trust, outside the
   repositories under review, run from there, and check that no `node_modules` beside the script or in any folder above
