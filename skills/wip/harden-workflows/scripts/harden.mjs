@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-import { readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { lstatSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { basename, dirname, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 
 function refuse(line, reason) {
@@ -203,6 +204,23 @@ export function harden(original, pins) {
   }).join("");
 }
 
+// Edits only a regular file: not a symbolic link, and, for a path under `.github/`, not reached through a linked
+// directory that leads out of the folder holding that `.github`. A clone's files come from its contributors.
+export function requireEditableFile(path) {
+  const absolute = resolve(path);
+  const stat = lstatSync(absolute);
+  if (stat.isSymbolicLink()) throw new Error("refusing to edit a symbolic link");
+  if (!stat.isFile()) throw new Error("refusing to edit something that isn't a regular file");
+  const real = realpathSync(absolute);
+  if (real !== resolve(realpathSync(dirname(absolute)), basename(absolute))) throw new Error("refusing to edit a symbolic link");
+  const marker = `${sep}.github${sep}`;
+  const at = absolute.lastIndexOf(marker);
+  if (at !== -1) {
+    const root = realpathSync(absolute.slice(0, at) || sep);
+    if (!real.startsWith(root + sep)) throw new Error("refusing to edit a file outside its checkout (reached through a symbolic link)");
+  }
+}
+
 if (process.argv[1] && pathToFileURL(realpathSync(process.argv[1])).href === import.meta.url) {
   const args = process.argv.slice(2);
   if (args[0] !== "--pins" || args.length < 3) {
@@ -214,6 +232,7 @@ if (process.argv[1] && pathToFileURL(realpathSync(process.argv[1])).href === imp
       validatePins(pins);
       for (const path of args.slice(2)) {
         try {
+          requireEditableFile(path);
           const original = readFileSync(path, "utf8");
           const result = harden(original, pins);
           if (result !== original) {

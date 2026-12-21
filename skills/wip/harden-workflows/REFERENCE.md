@@ -125,7 +125,9 @@ Registry notes:
   is one it can't place a key in safely. It also refuses a file with a value it can't delimit, since text inside it
   could look like a step: an anchor or tag before a value (`&name`, `!!str`), a tab before a value, a space before a
   key's `:`, a flow collection (`{…}`, `[…]`) that doesn't close on its line, or a quoted sequence item spanning
-  lines. Files processed before a refusal stay edited: check `git status`.
+  lines. And it refuses anything but a regular file (a symbolic link included), and a file under `.github/` reached
+  through a linked directory outside the folder that holds that `.github`. Files processed before a refusal stay
+  edited: check `git status`.
 
 ## Out of scope
 
