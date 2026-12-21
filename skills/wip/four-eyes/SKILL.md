@@ -137,8 +137,9 @@ reviewed patch) with tight self-checks; Claude reviews its whole diff as its own
   or `--reset` it if its old thread can go. That's a check, not a reservation:
   name the label after the task, and check that the first call's status line says
   `action=start`; if it says `resume`, that review isn't fresh: redo it on a new
-  label. A retry after a usage limit is the exception: it resumes the thread its own
-  first attempt started, which is as fresh as the label was.
+  label. A retry after a usage limit also says `resume`, whoever started the
+  thread: that review is fresh only if `createdAt` in `--show <label>` is the time
+  in the name of that call's own first log (`~/.claude/four-eyes/logs/<label>-…`).
 - Unless the user authorizes it, don't give Codex private data. Write the limits
   as an allowlist of paths it may read; naming private folders, even to forbid
   them, leaks them. Ask it to pass the same limits to any sub-agent. The allowlist
