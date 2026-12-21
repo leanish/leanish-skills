@@ -1,9 +1,12 @@
 # Evaluating scrutinize
 
 A small set of cases for the scope and claims roles, with the result each run
-should reach, written before running it. Every case starts from a past pull
-request; the edits marked planted or synthetic were made for this set. The
-correctness role has no case yet.
+should reach. Every case starts from a past pull request; the edits marked
+planted or synthetic were made for this set. The correctness role has no case
+yet.
+
+Write a case's expected result before running it. If a run shows the
+expectation itself was wrong, correct it and say so in the PR.
 
 Rerun the affected cases when a role's prompt, the packet, the findings rules,
 or the model a flow assigns to a role changes. Not on a schedule.
