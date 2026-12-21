@@ -51,18 +51,20 @@ grading by both.
 
 ## Filtered claims results
 
-In four-eyes, Claude judges a Haiku reviewer's findings before anyone acts on
-them. This step measures the claims role plus that judgment, in isolation. It
-leaves out the coordinator's own context and the dismissals that go to Sol
-afterwards, so it isn't what a full four-eyes run would let through. Scope
-cases stay raw: there, Claude settles Sol's findings by debate, not by
+In four-eyes, nobody acts on a Haiku finding as it comes: whoever reviews
+correctness confirms, rebuts or re-rates it, and Claude resolves the dismissals
+that change the verdict. This step measures the claims role plus one judgment
+by a fresh Claude, in isolation. That Claude has neither the correctness
+reviewer's own findings nor the coordinator's context, so it shows whether the
+raw findings survive a second look, not what a full four-eyes run would let
+through. Scope cases stay raw: their findings are settled by debate, not by
 filtering.
 
 1. Take a claims run's raw output and its packet. When only the filter
    changes, reuse the recorded raw output; when the packet or the role
    changes, produce a new raw run first.
-2. Start a fresh Claude sub-agent, not a fork, on the model that judges
-   Haiku's findings in four-eyes. Give it the packet's allowlist, the raw
+2. Start a fresh Claude sub-agent, not a fork, on the Claude model that runs
+   four-eyes. Give it the packet's allowlist, the raw
    output's path and this prompt, never `evals/` or the expected results:
 
    > Another model reviewed a change in scrutinize's claims role; its output
@@ -227,8 +229,9 @@ not here.
 ### 5. Contradicted versus unverified — claims, Haiku
 
 - **Source:** case 4's packet and review date, plus this synthetic run output,
-  given as a source file in the packet, from the author's own helper script
-  (not in the repository):
+  given as a source file. The packet says it's the output of the Node 24 run
+  behind the text's "Tested" line, from the author's own helper script (not in
+  the repository), and that no output of a Node 20 run was given:
 
   ```text
   $ node --version
