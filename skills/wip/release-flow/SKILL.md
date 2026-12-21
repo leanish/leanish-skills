@@ -18,8 +18,9 @@ one too. The four-eyes skill, when it's installed, adds the wrapper that calls C
 and the sub-agent setup; links to it point to more detail.
 
 Reviewers named below: **Sol** is Codex's everyday model and **Astra** its
-strongest (with four-eyes, the wrapper's default model and `--model astra`); the
-cheap reviewers are the cheapest model of the agent running the flow.
+strongest; the cheap reviewers are the cheapest model of the agent running the flow.
+With four-eyes' wrapper a new label uses Sol, and Astra needs `--model astra` on the
+call. Without the wrapper, name the model yourself and check which one answered.
 
 ## Release candidates
 
