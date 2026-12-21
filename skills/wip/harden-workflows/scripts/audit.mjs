@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { readdirSync, readFileSync, realpathSync } from "node:fs";
 import { createRequire } from "node:module";
-import { join } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 export async function loadYaml() {
@@ -128,7 +128,8 @@ export function auditWorkflow(workflow, repo, file) {
   return Object.entries(workflow.jobs ?? {}).map(([name, job]) => {
     const permissions = job.permissions ?? workflow.permissions;
     const steps = job.steps ?? [];
-    const checkouts = steps.filter((step) => typeof step.uses === "string" && step.uses.startsWith("actions/checkout@"))
+    // GitHub resolves the owner and repository in `uses:` ignoring case.
+    const checkouts = steps.filter((step) => typeof step.uses === "string" && step.uses.toLowerCase().startsWith("actions/checkout@"))
       .map((step) => step.with?.["persist-credentials"] === false || step.with?.["persist-credentials"] === "false" ? "no-persist" : "persist");
     // Inline shell can execute repository code; this is a candidate signal, not a verdict.
     const runsRepoCode = steps.some((step) => step.run !== undefined || step.uses?.startsWith("./"));
@@ -138,42 +139,52 @@ export function auditWorkflow(workflow, repo, file) {
   });
 }
 
+const HEADER = ["repo", "workflow", "job", "triggers", "permissions", "writes", "secrets", "checkouts", "runsRepoCode", "uses"];
+
+/** What `fetch-workflows.sh` writes: a folder per repository, holding its workflow files. */
 export function auditDirectory(root, parse) {
-  const rows = [["repo", "workflow", "job", "triggers", "permissions", "writes", "secrets", "checkouts", "runsRepoCode", "uses"]];
-  for (const repo of readdirSync(root, { withFileTypes: true }).filter((entry) => entry.isDirectory()).sort((a, b) => a.name.localeCompare(b.name))) {
-    for (const file of readdirSync(join(root, repo.name), { withFileTypes: true }).filter((entry) => entry.isFile() && /\.ya?ml$/.test(entry.name)).sort((a, b) => a.name.localeCompare(b.name))) {
-      const path = join(root, repo.name, file.name);
-      try {
-        const workflow = parse(readFileSync(path, "utf8"));
-        if (!workflow || typeof workflow !== "object") throw new Error("expected a workflow mapping");
-        rows.push(...auditWorkflow(workflow, repo.name, file.name));
-      } catch (error) {
-        throw new Error(`${path}: ${error.message}`, { cause: error });
-      }
+  const repos = readdirSync(root, { withFileTypes: true }).filter((entry) => entry.isDirectory()).sort((a, b) => a.name.localeCompare(b.name));
+  return toTsv(repos.flatMap((repo) => auditFiles(join(root, repo.name), repo.name, parse)));
+}
+
+/** One clone: only its `.github/workflows`, since `.github` also holds other YAML (issue forms, say). */
+export function auditClone(clone, parse) {
+  return toTsv(auditFiles(join(clone, ".github", "workflows"), basename(resolve(clone)), parse));
+}
+
+function auditFiles(directory, repo, parse) {
+  const files = readdirSync(directory, { withFileTypes: true }).filter((entry) => entry.isFile() && /\.ya?ml$/.test(entry.name)).sort((a, b) => a.name.localeCompare(b.name));
+  return files.flatMap((file) => {
+    const path = join(directory, file.name);
+    try {
+      const workflow = parse(readFileSync(path, "utf8"));
+      if (!workflow || typeof workflow !== "object") throw new Error("expected a workflow mapping");
+      return auditWorkflow(workflow, repo, file.name);
+    } catch (error) {
+      throw new Error(`${path}: ${error.message}`, { cause: error });
     }
-  }
-  return rows.map((row) => row.map((cell) => String(cell).replace(/[\t\r\n]/g, " ")).join("\t")).join("\n");
+  });
+}
+
+function toTsv(rows) {
+  return [HEADER, ...rows].map((row) => row.map((cell) => String(cell).replace(/[\t\r\n]/g, " ")).join("\t")).join("\n");
 }
 
 if (process.argv[1] && pathToFileURL(realpathSync(process.argv[1])).href === import.meta.url) {
-  if (process.argv.length !== 3) {
-    console.error("usage: audit.mjs <dir>");
+  const args = process.argv.slice(2);
+  const inClone = args[0] === "--clone";
+  const directory = args[inClone ? 1 : 0];
+  if (args.length !== (inClone ? 2 : 1) || directory.startsWith("-")) {
+    console.error("usage: audit.mjs <dir> | audit.mjs --clone <clone>");
     process.exitCode = 1;
   } else {
-    let yaml;
     try {
-      yaml = await loadYaml();
+      const yaml = await loadYaml();
+      console.log((inClone ? auditClone : auditDirectory)(directory, yaml.parse));
     } catch (error) {
+      // Only a missing parser has a MODULE_NOT_FOUND cause; auditDirectory's errors carry YAML or file errors.
       console.error(error.message);
       process.exitCode = error.cause?.code === "MODULE_NOT_FOUND" ? 2 : 1;
-    }
-    if (yaml) {
-      try {
-        console.log(auditDirectory(process.argv[2], yaml.parse));
-      } catch (error) {
-        console.error(error.message);
-        process.exitCode = 1;
-      }
     }
   }
 }
