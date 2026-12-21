@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-import { readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { lstatSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { basename, dirname, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 
 function refuse(line, reason) {
@@ -163,24 +164,28 @@ function checkoutInsertion(uses, opaque) {
   return { after: withNode.line, text: `${" ".repeat(inputIndent)}persist-credentials: false` };
 }
 
+// GitHub resolves the owner and repository in `uses:` ignoring case (the ref keeps its case).
+const CHECKOUT = "actions/checkout@";
+
 export function harden(original, pins) {
   validatePins(pins);
   const lines = [...original.matchAll(/([^\r\n]*)(\r\n|\n|\r|$)/g)]
     .filter((match) => match[0]).map((match) => ({ text: match[1], eol: match[2] }));
   const { nodes, opaque } = scan(lines);
-  const targets = ["actions/checkout@", ...Object.keys(pins)];
+  // Pin keys match the uses: text exactly; a checkout is found in any case, as GitHub resolves it.
+  const mentionsTarget = (text) => text.toLowerCase().includes(CHECKOUT) || Object.keys(pins).some((ref) => text.includes(ref));
   for (const entry of opaque) {
-    if (targets.some((ref) => entry.text.includes(ref))) refuse(entry.line, "unsupported uses/step layout");
+    if (mentionsTarget(entry.text)) refuse(entry.line, "unsupported uses/step layout");
   }
   const insertions = new Map();
   for (const node of nodes) {
-    if (node.key !== "uses" && /^[\[{]/.test(node.value) && targets.some((ref) => node.value.includes(ref))) {
+    if (node.key !== "uses" && /^[\[{]/.test(node.value) && mentionsTarget(node.value)) {
       refuse(node.line, "unsupported flow layout containing a target ref");
     }
     if (node.key !== "uses") continue;
     const value = scalar(node.value);
     if (!value) refuse(node.line, "unsupported uses scalar");
-    const checkout = value.ref.startsWith("actions/checkout@");
+    const checkout = value.ref.toLowerCase().startsWith(CHECKOUT);
     const replacement = Object.hasOwn(pins, value.ref) ? scalar(pins[value.ref]) : null;
     if (!checkout && !replacement) continue;
     if (!isStep(node.parent) && !isJob(node.parent)) refuse(node.line, "uses is outside a supported job or step");
@@ -203,6 +208,23 @@ export function harden(original, pins) {
   }).join("");
 }
 
+// Edits only a regular file: not a symbolic link, and, for a path under `.github/`, not reached through a linked
+// directory that leads out of the folder holding that `.github`. A clone's files come from its contributors.
+export function requireEditableFile(path) {
+  const absolute = resolve(path);
+  const stat = lstatSync(absolute);
+  if (stat.isSymbolicLink()) throw new Error("refusing to edit a symbolic link");
+  if (!stat.isFile()) throw new Error("refusing to edit something that isn't a regular file");
+  const real = realpathSync(absolute);
+  if (real !== resolve(realpathSync(dirname(absolute)), basename(absolute))) throw new Error("refusing to edit a symbolic link");
+  const marker = `${sep}.github${sep}`;
+  const at = absolute.lastIndexOf(marker);
+  if (at !== -1) {
+    const root = realpathSync(absolute.slice(0, at) || sep);
+    if (!real.startsWith(root + sep)) throw new Error("refusing to edit a file outside its checkout (reached through a symbolic link)");
+  }
+}
+
 if (process.argv[1] && pathToFileURL(realpathSync(process.argv[1])).href === import.meta.url) {
   const args = process.argv.slice(2);
   if (args[0] !== "--pins" || args.length < 3) {
@@ -214,6 +236,7 @@ if (process.argv[1] && pathToFileURL(realpathSync(process.argv[1])).href === imp
       validatePins(pins);
       for (const path of args.slice(2)) {
         try {
+          requireEditableFile(path);
           const original = readFileSync(path, "utf8");
           const result = harden(original, pins);
           if (result !== original) {

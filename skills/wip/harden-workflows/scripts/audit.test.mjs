@@ -5,7 +5,7 @@ import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { auditDirectory, auditWorkflow, loadYaml, triggersOf } from "./audit.mjs";
+import { auditClone, auditDirectory, auditWorkflow, loadYaml, triggersOf } from "./audit.mjs";
 import { harden } from "./harden.mjs";
 
 const SCRIPT = fileURLToPath(new URL("audit.mjs", import.meta.url));
@@ -54,6 +54,40 @@ test("job permissions replace workflow permissions; missing defaults remain visi
   assert.deepEqual(unset.slice(4, 6), ["(unset: repo default)", "default"]);
 });
 
+test("audits only the workflows of a clone", (t) => {
+  const clone = join(fixture(t), "widget");
+  const github = join(clone, ".github");
+  mkdirSync(join(github, "workflows"), { recursive: true });
+  mkdirSync(join(github, "ISSUE_TEMPLATE"));
+  writeFileSync(join(github, "workflows", "ci.yml"), JSON.stringify({ on: "push", jobs: { build: {} } }));
+  writeFileSync(join(github, "ISSUE_TEMPLATE", "bug.yml"), "- not a workflow");
+  const rows = auditClone(clone, JSON.parse).split("\n");
+  assert.deepEqual(rows.slice(1).map((row) => row.split("\t").slice(0, 3)), [["widget", "ci.yml", "build"]]);
+});
+
+test("audits every repository of an inventory, whatever its folder is called", (t) => {
+  const inventory = join(fixture(t), ".github");
+  for (const repo of ["one", "two"]) {
+    mkdirSync(join(inventory, repo), { recursive: true });
+    writeFileSync(join(inventory, repo, "ci.yml"), JSON.stringify({ on: "push", jobs: { build: {} } }));
+  }
+  const rows = auditDirectory(inventory, JSON.parse).split("\n");
+  assert.deepEqual(rows.slice(1).map((row) => row.split("\t")[0]), ["one", "two"]);
+});
+
+test("the CLI reads a clone with --clone, and refuses other options", yamlOptions, (t) => {
+  const clone = join(fixture(t), "widget");
+  mkdirSync(join(clone, ".github", "workflows"), { recursive: true });
+  writeFileSync(join(clone, ".github", "workflows", "ci.yml"), "on: push\njobs: { build: {} }\n");
+  const cli = (...args) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: "utf8" });
+  assert.match(cli("--clone", clone).stdout, /\nwidget\tci\.yml\tbuild\t/);
+  for (const args of [[], ["--clone"], ["--clones", clone], [clone, clone]]) {
+    const result = cli(...args);
+    assert.equal(result.status, 1, args.join(" "));
+    assert.match(result.stderr, /^usage: /);
+  }
+});
+
 test("shows reusable workflows, inherited secrets and explicitly passed secrets", yamlOptions, () => {
   const rows = auditWorkflow(yaml.parse(`on: workflow_call
 jobs:
@@ -89,6 +123,16 @@ test("marks checkout persistence and every floating external use", () => {
   assert.ok(!row[9].includes(`${"C".repeat(40)} (unpinned)`));
   assert.ok(!row[9].includes("local (unpinned)"));
   assert.ok(row[9].includes("docker://alpine:latest (unpinned)"));
+});
+
+test("counts checkouts spelled in another case", () => {
+  // GitHub resolves the owner and repository in `uses:` ignoring case. The first checkout leaves
+  // persist-credentials at its default (persist); only the second sets it to false.
+  const [row] = auditWorkflow({ jobs: { build: { steps: [
+    { uses: "Actions/Checkout@v7" },
+    { uses: "ACTIONS/checkout@V7", with: { "persist-credentials": false } },
+  ] } } }, "repo", "ci.yml");
+  assert.equal(row[7], "persist,no-persist");
 });
 
 test("marks run steps and deduplicates secrets across a job", () => {

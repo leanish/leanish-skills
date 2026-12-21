@@ -109,12 +109,16 @@ Registry notes:
 ## Scripts
 
 - `fetch-workflows.sh <owner> <out-dir> [repo...]`: needs `gh` authenticated; reads each repository's default branch
-  through the API, so it sees only repositories that login can read. Default: every non-archived repository of the
-  owner. Refuses a non-empty `out-dir`; writes `<out-dir>/<repo>/<workflow file>`.
-- `audit.mjs <dir>`: reads that layout, prints TSV with a header row. Needs the `yaml` package resolvable (run from a
-  directory where it's installed, or set `NODE_PATH`); exits 2 if it isn't.
+  through the API, so it sees only repositories that login can read. Default: every non-archived repository the owner
+  owns. Refuses a non-empty `out-dir`; writes `<out-dir>/<repo>/<workflow file>`.
+- `audit.mjs <dir>`: reads that layout and prints TSV with a header row; `audit.mjs --clone <clone>` reads one clone's
+  `.github/workflows` instead. It parses with the `yaml` package, which it loads and runs, taking the first copy it finds: in a `node_modules` beside
+  the script or in a folder above it (wherever the skill is installed, a project included), then from the current
+  directory and the folders above it, then `NODE_PATH`. Install `yaml` in a tooling directory you trust, outside the
+  repositories under review, run from there, and check that no `node_modules` beside the script or in any folder above
+  it holds another copy. Exits 2 if it finds none.
 - `harden.mjs --pins <pins.json> <file>...`: edits the files in place (no dry run: work on a clone). `pins.json` maps a
-  floating ref to its pin, same action on both sides:
+  floating ref to its pin, same action on both sides; a key matches the `uses:` text exactly, case included:
 
   ```json
   { "actions/checkout@v7": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1" }
@@ -125,7 +129,9 @@ Registry notes:
   is one it can't place a key in safely. It also refuses a file with a value it can't delimit, since text inside it
   could look like a step: an anchor or tag before a value (`&name`, `!!str`), a tab before a value, a space before a
   key's `:`, a flow collection (`{…}`, `[…]`) that doesn't close on its line, or a quoted sequence item spanning
-  lines. Files processed before a refusal stay edited: check `git status`.
+  lines. And it refuses anything but a regular file (a symbolic link included), and a file under `.github/` reached
+  through a linked directory outside the folder that holds that `.github`. Files processed before a refusal stay
+  edited: check `git status`.
 
 ## Out of scope
 
