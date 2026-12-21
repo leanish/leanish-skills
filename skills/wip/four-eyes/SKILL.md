@@ -55,8 +55,9 @@ was skipped and why, and what is unresolved. Pre-existing problems a review foun
 outside the change go there too: propose an issue per cause, with its evidence,
 unless one is already open, and let the user decide whether to open it. Anything
 exploitable stays out of public issues (see "Exploitable limitations" in
-release-flow). Releases follow
-[release-flow](../release-flow/SKILL.md).
+release-flow). Releases follow [release-flow](../release-flow/SKILL.md) when it's
+installed (`npx skills@latest add leanish/leanish-skills --skill release-flow -a
+<agent>`); without it, the repo's own release docs.
 
 ## Roles
 

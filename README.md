@@ -19,8 +19,9 @@ npx skills@latest add leanish/leanish-skills --skill four-eyes -a claude-code
 npx skills@latest add leanish/leanish-skills --skill frugality -a codex
 ```
 
-Install `scrutinize` along with `four-eyes` or `release-flow`, since both use its roles. In Claude
-Code, a `scrutinize` review by Sol goes through the `four-eyes` wrapper.
+`four-eyes` and `release-flow` use `scrutinize`'s roles, so install it along with either. They also point to each
+other: `release-flow` can call Codex through `four-eyes`' wrapper, and `four-eyes` follows `release-flow` for releases
+when it's installed. In Claude Code, a `scrutinize` review by Sol goes through the `four-eyes` wrapper.
 
 Each skill is then invoked using your agent's own convention — e.g. `/four-eyes` in Claude
 Code, `$frugality` in Codex.

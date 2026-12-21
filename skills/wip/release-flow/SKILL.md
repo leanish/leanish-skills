@@ -12,7 +12,15 @@ description: >-
 # Release Flow
 
 Follow repo-specific release docs (for example, `docs/releasing.md`) for that
-repo's specifics. Use these defaults otherwise. This flow works in both agents.
+repo's specifics. Use these defaults otherwise. This flow works in both agents. Its
+reviews use the [scrutinize](../scrutinize/SKILL.md) skill's roles, so install that
+one too. The four-eyes skill, when it's installed, adds the wrapper that calls Codex
+and the sub-agent setup; links to it point to more detail.
+
+Reviewers named below: **Sol** is Codex's everyday model and **Astra** its
+strongest; the cheap reviewers are the cheapest model of the agent running the flow.
+With four-eyes' wrapper a new label uses Sol, and Astra needs `--model astra` on the
+call. Without the wrapper, name the model yourself and check which one answered.
 
 ## Release candidates
 
@@ -29,21 +37,25 @@ every changed area and reports every finding, of any severity, in one reply,
 never stopping at the first blocker. Make all the fixes a candidate gets together
 on main through their own PR, then tag a new candidate and start again at step 1.
 
-1. **Cheap reviewers** (Haiku sub-agents in Claude Code). Run three read-only
-   reviewers in parallel on `git diff v<deployed> v<rc>`. Use `git show v<deployed>:<file>` for comparison.
+1. **Cheap reviewers.** Run three read-only reviewers in parallel on
+   `git diff v<deployed> v<rc>`. Use `git show v<deployed>:<file>` for comparison.
    They are [scrutinize](../scrutinize/SKILL.md)'s claims reviewer, checklist
    reviewer and gap-hunter, each with only the input scrutinize names. The claims
    reviewer's packet takes the candidate's issues or milestone, quoted, as its
-   problem.
+   problem. In Claude Code they are Haiku sub-agents; in Codex, the cheapest model as
+   three sub-agents, or three passes of your own in fresh contexts.
 2. **Unprimed review.** Whoever didn't implement the last iteration reviews the
    whole state, in a fresh context (a new thread, label or sub-agent) that keeps
    it independent. An iteration is one round of implementation: what went into
    this candidate since the previous one or, on a first candidate, the last round
    of work before it. The reviewer is picked per iteration, not per PR or release:
-   if Claude implemented it, Sol reviews, and vice versa; if both did, both review
-   the whole state. Give scrutinize's packet and correctness brief and only what to
+   if Claude implemented it, Sol reviews (through four-eyes' wrapper, or Codex run
+   directly); if Codex did, Claude reviews; if both did, both review the whole
+   state. Give scrutinize's packet and correctness brief and only what to
    review, not where to look or what step 1 found.
-3. **Last review, by Astra.** Required, but it costs much more than Sol, so it runs
+3. **Last review, by Astra.** Required: if Astra isn't available, this review stays
+   open, and a weaker model takes its place only with the user's OK. It costs much
+   more than Sol, so it runs
    only once every check on the candidate passed (real runs, CI, steps 1 and 2 found
    no blocker). It reads step 2's reviews, challenges those findings, looks for what
    was missed, and checks each finding against the deployed release. Continuing
