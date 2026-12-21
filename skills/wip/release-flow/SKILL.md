@@ -70,8 +70,13 @@ release tag and repins. Never defer it until after the release.
 ## What blocks
 
 - Block only on findings new or worse than the deployed release: weakened
-  verification or gates, wrong data, or aborted runs. The implementer judges each
-  finding against this rule; don't treat every finding as required work.
+  verification or gates, wrong data, aborted runs, a new security exposure (an
+  actor can do something they aren't meant to be able to do), or a published
+  statement that is materially false (docs, CHANGELOG or help that would lead
+  someone to a wrong action or a false sense of safety). The implementer judges
+  each finding against this rule; don't treat every finding as required work. An
+  exploitable finding blocks like any other; "Exploitable limitations" below only
+  says where it's written.
 - Minor findings don't block: a nit, or a small inaccuracy in docs or text that
   leads no one to a wrong action and weakens nothing. When a new candidate is cut
   for another reason, fix all of them in it; otherwise they go to the next patch.
@@ -153,7 +158,8 @@ no detail and follow the steps below.
   using the full merge SHA, not a branch tip. Create the GitHub release with the
   fixes and a link to the CHANGELOG. If a publish workflow runs from that release and
   requires the merge commit's checks, wait until they are green first. Publish
-  packages to external registries only with the user's explicit OK.
+  packages to external registries only with the user's explicit OK; when creating
+  the release starts that publish, get the OK before creating the release.
 - Right after publishing, open a PR that only starts the next development
   version (for example, `X.Y.(Z+1)-SNAPSHOT`), adds the new CHANGELOG heading and
   updates docs pointing at it. Keep main carrying the next development version;
@@ -165,7 +171,7 @@ no detail and follow the steps below.
   `uses: owner/repo/.github/workflows/x.yml@<full-sha> # v<version>`.
   Require green checks on the repin PRs. A repository rename's redirect does not
   cover reusable-workflow `uses:`; repin with the new name. Later development
-  never moves a released tag or an adopter's pin.
+  never moves an adopter's pin.
 - Install released tools from the release commit in a stable checkout outside
   temp directories. Keep the user's configs and secret services. Never put
   credentials in Git, release notes, scheduling files or agent input.
