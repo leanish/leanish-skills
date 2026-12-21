@@ -31,7 +31,8 @@ Skills live under `skills/<category>/<name>/SKILL.md`. Two categories:
 
 ### `wip/` — leanish's own, work-in-progress
 
-Our first-party skills, still being shaped. New leanish skills land here too.
+Our first-party skills, still being shaped. New leanish skills land here too. They're licensed under
+Apache-2.0 ([LICENSE](./LICENSE)); that file is at the repository root, outside each skill's directory.
 
 - [four-eyes](./skills/wip/four-eyes/SKILL.md) — more certainty that the work is right from an
   external agent: Codex ("Chatz", on Sol, Astra or Luna) reviews the plan, the implementation and the final
@@ -53,6 +54,9 @@ Our first-party skills, still being shaped. New leanish skills land here too.
 - [frugality](./skills/wip/frugality/SKILL.md) — keep execution cost low: batch work, delegate to
   Luna only when that is cheaper overall, and verify with the smallest sufficient checks. Codex
   only: it delegates to Codex sub-agents running Luna.
+- [pr-description](./skills/wip/pr-description/SKILL.md) — the layout of a pull request's description (In short,
+  Background, Problem, Solution, Tests, Notes for reviewers, Review history), which sections are always needed and
+  which only when they help. Works in any agent that supports `SKILL.md` skills.
 
 ### `third-party/` — vendored / external (not leanish-authored)
 
@@ -73,5 +77,12 @@ Full attribution, copyright notices, and license text are in
 
 ## Supply-chain coverage
 
-The gate inventories GitHub Actions referenced by this repository's workflows. This repository has no npm lockfiles
-or Gradle builds, and the gate does not inventory Python dependencies or packages referenced inside skill content.
+The gate inventories GitHub Actions referenced by this repository's workflows and the root npm lockfile, which holds
+only the scripts' test dependency (`yaml`). There are no Gradle builds, and the gate does not inventory Python
+dependencies or packages referenced inside skill content.
+
+## Development
+
+The skills' scripts are tested with `npm ci --ignore-scripts && npm test` (the `test` workflow runs the same on every PR
+and push to `main`). `npm test` fails if `yaml` isn't installed instead of skipping the audit's parser tests. The root
+`package.json` is for these tests only; installed skills don't use it.
