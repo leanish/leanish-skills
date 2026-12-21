@@ -18,6 +18,7 @@ import {
   openSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   renameSync,
   rmSync,
   statSync,
@@ -59,7 +60,7 @@ const RETRY_NOTE =
   "Note: your previous attempt at this message stopped on a Codex usage limit. Check what you " +
   "already did (files changed, commands run) before continuing, and don't redo it.\n\n";
 
-let heldLock = null; // the lock file this process owns
+let heldLocks = []; // the lock files this process owns
 let currentChild = null; // the running codex process, if any
 let cancelledBy = null; // the signal that cancelled this run, if any
 
@@ -83,8 +84,25 @@ function requireValidLabel(label) {
   }
 }
 
+// Labels that differ only in case would share one record on a case-insensitive filesystem (macOS's default), so one
+// call would resume the other's thread. A label is refused when the state directory has a record matching it ignoring
+// case under another spelling and none under its own, on every filesystem, so the rule doesn't depend on the machine.
+// The spelling comes from the directory listing: on a case-insensitive filesystem existsSync("task.json") is also
+// true for "Task.json". Calls check while holding the label's lock (see lockPath), so a record created by another
+// call in the meantime is seen.
+function requireNoCaseCollision(label) {
+  if (!existsSync(LABELS_DIR)) return;
+  const own = `${label}.json`;
+  const records = readdirSync(LABELS_DIR).filter((entry) => entry.toLowerCase() === own.toLowerCase());
+  const other = records.find((entry) => entry !== own);
+  if (other && !records.includes(own)) {
+    die(`label "${label}" differs only in case from the existing "${other.replace(/\.json$/, "")}"; use that one, or another name`);
+  }
+}
+
 const recordPath = (label) => join(LABELS_DIR, `${label}.json`);
-const lockPath = (label) => join(LABELS_DIR, `${label}.lock`);
+// One lock per label ignoring case, so labels that differ only in case also can't run at the same time.
+const lockPath = (label) => join(LABELS_DIR, `${label.toLowerCase()}.lock`);
 
 // Records hold thread pointers and logs hold raw agent output: keep both owner-only.
 // mkdir's mode applies on creation only, so chmod existing dirs too.
@@ -168,24 +186,43 @@ function lockHeldMessage(label, path) {
 // two callers could otherwise both take it and run on the same thread.
 function acquireLock(label) {
   ensureDir(LABELS_DIR);
-  const path = lockPath(label);
+  const canonical = lockPath(label);
+  takeLock(label, canonical);
+  // Earlier versions lock the label as given (`Task.lock`). Holding that name too keeps an older wrapper out, whichever
+  // starts first; on a case-insensitive filesystem it's the same file as the canonical lock, already held.
+  const legacy = join(LABELS_DIR, `${label}.lock`);
+  if (legacy !== canonical && !sameFile(legacy, canonical)) takeLock(label, legacy);
+}
+
+// An existing lock blocks even when it's empty or unreadable: its owner may not have written its pid yet.
+function takeLock(label, path) {
   try {
     writeFileSync(path, `${process.pid}\n`, { flag: "wx", mode: 0o600 });
   } catch (err) {
     die(err.code === "EEXIST" ? lockHeldMessage(label, path) : `cannot create lock ${path}: ${err.message}`);
   }
-  heldLock = path;
+  heldLocks.push(path);
 }
 
-// Removes the lock only if this process still owns it.
-function releaseLock() {
-  if (!heldLock) return;
+function sameFile(a, b) {
   try {
-    if (Number(readFileSync(heldLock, "utf8").trim()) === process.pid) rmSync(heldLock, { force: true });
+    const [first, second] = [statSync(a), statSync(b)];
+    return first.dev === second.dev && first.ino === second.ino;
   } catch {
-    /* already gone */
+    return false;
   }
-  heldLock = null;
+}
+
+// Removes the locks only if this process still owns them.
+function releaseLock() {
+  for (const path of heldLocks) {
+    try {
+      if (Number(readFileSync(path, "utf8").trim()) === process.pid) rmSync(path, { force: true });
+    } catch {
+      /* already gone */
+    }
+  }
+  heldLocks = [];
 }
 
 function takeValue(argv, i, flag) {
@@ -818,7 +855,9 @@ async function callCodex(opts) {
   const prompt = resolvePrompt(opts);
   if (prompt.trim() === "") die("a prompt is required (--prompt-file, --message, --stdin, or -- <words>)");
 
+  // After reading the prompt (which may wait on stdin) and under the lock, so no record appears between check and load.
   acquireLock(opts.label);
+  requireNoCaseCollision(opts.label);
   let record = loadRecord(opts.label);
   const { model, effort } = chooseSettings(record, opts);
   let call;
@@ -857,8 +896,18 @@ async function callCodex(opts) {
           ` log=${result.logFile}`
       );
       const message = result.outcome.message;
+      if (cancelledBy) {
+        // The turn did complete (and stays recorded), but the run was cancelled: say so in the exit status. Set before
+        // writing and left to the normal exit, not process.exit(), so a long reply still drains into a pipe.
+        process.exitCode = 130;
+        process.stderr.write(`[four-eyes] error: interrupted by ${cancelledBy} after the turn completed (kept as round ${record.rounds})\n`);
+      }
       process.stdout.write(message.endsWith("\n") ? message : `${message}\n`);
       return;
+    }
+    if (cancelledBy) {
+      if (!call.trace && result.stderr) process.stderr.write(result.stderr);
+      die(`interrupted by ${cancelledBy}: ${result.failure} [trace: ${result.logFile}]`, 130);
     }
     const kind = deadline != null && !result.interrupted ? waitableFailure(result.error) : null;
     if (!kind) {
@@ -923,7 +972,8 @@ Manage:
   --budget          Codex's current usage, resets and credits (no model call)
   --list | --show <label> | --reset <label>
 
-stdout is Codex's reply; stderr has a status line, or the error with its log.
+stdout is Codex's reply; stderr has a status line, or the error with its log. Exit 130: the run was
+stopped by a signal (a turn that completed anyway still prints its reply and counts as a round).
 Logs: ${LOG_DIR} (last ${LOG_KEEP}). A label runs one call at a time.
 Codex works in the directory the wrapper is called from.
 `
@@ -945,6 +995,7 @@ async function main() {
   if (opts.list) return printList();
   if (opts.show != null) {
     requireValidLabel(opts.show);
+    requireNoCaseCollision(opts.show);
     const record = loadRecord(opts.show);
     if (!record) die(`no thread for label: ${opts.show}`);
     return process.stdout.write(`${JSON.stringify(record, null, 2)}\n`);
@@ -952,6 +1003,7 @@ async function main() {
   if (opts.reset != null) {
     requireValidLabel(opts.reset);
     acquireLock(opts.reset);
+    requireNoCaseCollision(opts.reset);
     const existed = existsSync(recordPath(opts.reset));
     rmSync(recordPath(opts.reset), { force: true });
     return process.stdout.write(existed ? `reset: ${opts.reset}\n` : `(nothing to reset for ${opts.reset})\n`);
@@ -959,14 +1011,27 @@ async function main() {
   await callCodex(opts);
 }
 
+// argv[1] is the path as invoked, while import.meta.url is the real file, so a symlinked install (a linked skills
+// directory, say) is resolved first. When argv[1] isn't a file (`node -` reading a script from stdin), it's compared as
+// given, which never matches.
+function invokedScriptUrl(argument) {
+  try {
+    return pathToFileURL(realpathSync(argument)).href;
+  } catch (error) {
+    if (error.code !== "ENOENT" && error.code !== "ENOTDIR") throw error;
+    return pathToFileURL(argument).href;
+  }
+}
+
 // Run the CLI only when executed directly; importing (e.g. from tests) does not.
 // Guard argv[1] — a bare dynamic import (`node -e "import(...)"`) leaves it unset.
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && import.meta.url === invokedScriptUrl(process.argv[1])) {
   process.on("exit", () => {
     reaper.reap();
     releaseLock();
   });
-  process.stdout.on("error", (err) => (err.code === "EPIPE" ? process.exit(0) : die(err.message))); // e.g. `--list | head`
+  // A closed pipe (`--list | head`) is fine, but it doesn't undo a cancellation.
+  process.stdout.on("error", (err) => (err.code === "EPIPE" ? process.exit(cancelledBy ? 130 : 0) : die(err.message)));
   for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) {
     process.on(signal, () => {
       cancelledBy = signal;

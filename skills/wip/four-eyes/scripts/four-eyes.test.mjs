@@ -1,10 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, mkdtempSync, open, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync, writeSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   buildCodexArgs,
   chooseSettings,
@@ -399,11 +399,18 @@ function finish() {
   const text = "reply " + (n + 1);
   out({ type: "item.completed", item: { type: "agent_message", text } });
   if (scenario === "nocomplete") process.exit(0);
-  fs.writeFileSync(args[args.indexOf("-o") + 1], text);
+  // A long reply (2 MB) goes only to the -o file, to check the wrapper doesn't cut it off when it then exits as
+  // cancelled; written as an event, this fake's own process.exit() could cut it first.
+  fs.writeFileSync(args[args.indexOf("-o") + 1], scenario === "finish-on-term-large" ? text + "\\n" + "x".repeat(2000000) : text);
   out({ type: "turn.completed", usage: { input_tokens: 10, output_tokens: 2 } });
   process.exit(0);
 }
-if (scenario === "slow" || scenario === "break-record" || scenario === "orphans") setTimeout(finish, 3000);
+if (scenario === "finish-on-term" || scenario === "finish-on-term-large") {
+  // Completes its turn right when it is asked to stop, as a turn finishing at that moment would.
+  process.on("SIGTERM", finish);
+  fs.writeFileSync(path.join(dir, "handler-ready"), "");
+  setInterval(() => {}, 1000);
+} else if (scenario === "slow" || scenario === "break-record" || scenario === "orphans") setTimeout(finish, 3000);
 else finish();
 `;
 
@@ -446,7 +453,7 @@ function sandbox() {
   const pidOf = (name) => Number(readFileSync(join(root, name), "utf8"));
   const recordFile = (label) => join(root, "state", "labels", `${label}.json`);
   const record = (label) => JSON.parse(readFileSync(recordFile(label), "utf8"));
-  const lockFile = (label) => join(root, "state", "labels", `${label}.lock`);
+  const lockFile = (label) => join(root, "state", "labels", `${label.toLowerCase()}.lock`);
   return { root, bin, work, env, plan, limits, run, start, calls, polls, pidOf, record, recordFile, lockFile };
 }
 
@@ -670,6 +677,94 @@ test("a stale or malformed lock is reported, not taken over", () => {
   assert.equal(s.calls().length, 1);
 });
 
+test("refuses a label that differs only in case from an existing one", () => {
+  const s = sandbox();
+  assert.equal(s.run(["Task", "--message", "first"]).status, 0);
+  for (const args of [["task", "--message", "second"], ["--show", "TASK"], ["--reset", "tAsk"]]) {
+    const result = s.run(args);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /differs only in case from the existing "Task"/);
+  }
+  assert.equal(s.calls().length, 1);
+  assert.equal(s.record("Task").rounds, 1);
+});
+
+test("a call waiting on its prompt sees a differently cased label created meanwhile", async () => {
+  const s = sandbox();
+  // The prompt file is a FIFO: opening its write end returns only once the call has opened it to read its prompt.
+  const fifo = join(s.root, "prompt.fifo");
+  assert.equal(spawnSync("mkfifo", [fifo]).status, 0);
+  const waiting = s.start(["Task", "--prompt-file", fifo]);
+  let stderr = "";
+  waiting.stderr.on("data", (chunk) => (stderr += chunk));
+  const done = new Promise((resolve) => waiting.on("close", (code) => resolve(code)));
+  const writer = await new Promise((resolve, reject) => open(fifo, "w", (error, fd) => (error ? reject(error) : resolve(fd))));
+  // The first call is now reading its prompt; meanwhile another one creates "task".
+  assert.equal(s.run(["task", "--message", "other task"]).status, 0);
+  writeSync(writer, "first task\n");
+  closeSync(writer);
+  assert.notEqual(await done, 0);
+  assert.match(stderr, /differs only in case from the existing "task"/);
+  assert.equal(s.calls().length, 1);
+});
+
+test("an empty lock under the older name blocks the label: its owner may not have written its pid yet", () => {
+  const s = sandbox();
+  mkdirSync(join(s.root, "state", "labels"), { recursive: true });
+  writeFileSync(join(s.root, "state", "labels", "Task.lock"), "");
+
+  const result = s.run(["Task", "--message", "x"]);
+
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /locked by a malformed lock file/);
+  assert.equal(s.calls().length, 0);
+});
+
+test("a running call also holds the older lock name, so an older wrapper started after it is kept out", async () => {
+  const s = sandbox();
+  s.plan("slow");
+  const child = s.start(["Task", "--message", "slow review"]);
+  const done = new Promise((resolve) => child.on("close", (code) => resolve(code)));
+  const legacy = join(s.root, "state", "labels", "Task.lock");
+  await waitFor(() => existsSync(s.recordFile("Task")) && existsSync(legacy));
+  assert.equal(Number(readFileSync(legacy, "utf8")), child.pid);
+  child.kill("SIGTERM");
+  await done;
+  assert.equal(existsSync(legacy), false);
+  assert.equal(existsSync(s.lockFile("Task")), false);
+});
+
+test("a running call under an older, differently cased lock name blocks the label", (t) => {
+  const s = sandbox();
+  const holder = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { stdio: "ignore" });
+  t.after(() => holder.kill());
+  mkdirSync(join(s.root, "state", "labels"), { recursive: true });
+  writeFileSync(join(s.root, "state", "labels", "Task.lock"), `${holder.pid}\n`);
+
+  const result = s.run(["Task", "--message", "x"]);
+
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, new RegExp(`busy: pid ${holder.pid}`));
+  assert.equal(s.calls().length, 0);
+});
+
+test("labels whose records already both exist stay usable by their exact names", (t) => {
+  const s = sandbox();
+  const labels = join(s.root, "state", "labels");
+  mkdirSync(labels, { recursive: true });
+  writeFileSync(join(labels, "Probe"), "");
+  const caseInsensitive = existsSync(join(labels, "probe"));
+  if (caseInsensitive) return t.skip("needs a case-sensitive filesystem to hold both records");
+  assert.equal(s.run(["Task", "--message", "first"]).status, 0);
+  const other = { ...JSON.parse(readFileSync(join(labels, "Task.json"), "utf8")), threadId: "thread-of-task" };
+  writeFileSync(join(labels, "task.json"), JSON.stringify(other));
+
+  assert.match(s.run(["--show", "task"]).stdout, /thread-of-task/);
+  assert.doesNotMatch(s.run(["--show", "Task"]).stdout, /thread-of-task/);
+  assert.equal(s.run(["Task", "--message", "second"]).status, 0);
+  assert.notEqual(s.run(["TASK", "--message", "third"]).status, 0);
+});
+
 test("a stopped call kills codex, records the failure and releases the lock", async () => {
   const s = sandbox();
   s.plan("slow");
@@ -677,10 +772,52 @@ test("a stopped call kills codex, records the failure and releases the lock", as
   const done = new Promise((resolve) => child.on("close", (code) => resolve(code)));
   await waitFor(() => existsSync(s.recordFile("task")));
   child.kill("SIGTERM");
-  assert.notEqual(await done, 0);
+  assert.equal(await done, 130);
   assert.equal(s.record("task").lastStatus, "failed");
   assert.equal(alive(s.pidOf("exec.pid")), false);
   assert.equal(existsSync(s.lockFile("task")), false);
+});
+
+test("a turn that completes after a stop keeps its reply and round, but the run exits as cancelled", async () => {
+  const s = sandbox();
+  s.plan("finish-on-term");
+  const child = s.start(["task", "--message", "review"]);
+  let stdout = "";
+  child.stdout.on("data", (chunk) => (stdout += chunk));
+  const done = new Promise((resolve) => child.on("close", (code) => resolve(code)));
+  await waitFor(() => existsSync(join(s.root, "handler-ready")));
+  child.kill("SIGTERM");
+  assert.equal(await done, 130);
+  assert.match(stdout, /reply 1/);
+  assert.equal(s.record("task").lastStatus, "succeeded");
+  assert.equal(s.record("task").rounds, 1);
+  assert.equal(existsSync(s.lockFile("task")), false);
+});
+
+test("a long reply completed after a stop reaches a pipe whole", async () => {
+  const s = sandbox();
+  s.plan("finish-on-term-large");
+  const child = s.start(["task", "--message", "review"]);
+  let bytes = 0;
+  let stderr = "";
+  child.stdout.on("data", (chunk) => (bytes += chunk.length));
+  child.stderr?.on("data", (chunk) => (stderr += chunk));
+  const done = new Promise((resolve) => child.on("close", (code) => resolve(code)));
+  await waitFor(() => existsSync(join(s.root, "handler-ready")));
+  child.kill("SIGTERM");
+  assert.equal(await done, 130, stderr);
+  assert.equal(bytes, "reply 1\n".length + 2000000 + "\n".length, stderr);
+});
+
+test("a closed output pipe doesn't turn a cancelled run into a success", async () => {
+  const s = sandbox();
+  s.plan("finish-on-term-large");
+  const child = s.start(["task", "--message", "review"]);
+  const done = new Promise((resolve) => child.on("close", (code) => resolve(code)));
+  await waitFor(() => existsSync(join(s.root, "handler-ready")));
+  child.stdout.destroy(); // nobody reads the reply: writing it fails with EPIPE
+  child.kill("SIGTERM");
+  assert.equal(await done, 130);
 });
 
 test("a stopped call also stops the commands codex started in their own process groups", async () => {
@@ -802,4 +939,22 @@ test("bad arguments fail clearly", () => {
   });
   assert.match(badPoll.stderr, /invalid FOUR_EYES_RECHECK_SECONDS: soon/);
   assert.equal(s.calls().length, 0);
+});
+
+test("runs when invoked through a symbolic link", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "four-eyes-link-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const link = join(dir, "four-eyes.mjs");
+  symlinkSync(realpathSync(SCRIPT), link);
+  const result = spawnSync(process.execPath, [link, "--help"], { encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /four-eyes/i);
+});
+
+test("can be imported from a script read from stdin", () => {
+  // `node -` sets argv[1] to "-", which isn't a file: the entry-point check must not throw, and the CLI must not run.
+  const script = `import(${JSON.stringify(pathToFileURL(SCRIPT).href)}).then(() => console.log("imported"));`;
+  const result = spawnSync(process.execPath, ["-"], { input: script, encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout.trim(), "imported");
 });
