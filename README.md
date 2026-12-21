@@ -19,8 +19,9 @@ npx skills@latest add leanish/leanish-skills --skill four-eyes -a claude-code
 npx skills@latest add leanish/leanish-skills --skill frugality -a codex
 ```
 
-Each skill works on its own; release-flow and four-eyes point to each other for more detail, so install them
-together when you use both (`--skill four-eyes --skill release-flow`).
+`four-eyes` and `release-flow` use `scrutinize`'s roles, so install it along with either. They also point to each
+other: `release-flow` can call Codex through `four-eyes`' wrapper, and `four-eyes` follows `release-flow` for releases
+when it's installed. In Claude Code, a `scrutinize` review by Sol goes through the `four-eyes` wrapper.
 
 Each skill is then invoked using your agent's own convention — e.g. `/four-eyes` in Claude
 Code, `$frugality` in Codex.
@@ -40,6 +41,10 @@ Our first-party skills, still being shaped. New leanish skills land here too.
   Claude Code only: it calls Codex through its wrapper, so it needs Node.js and a working Codex CLI.
 - [release-flow](./skills/wip/release-flow/SKILL.md) — validate release candidates, finish release
   PRs, publish and repin adopters. Works in both Claude Code and Codex.
+- [scrutinize](./skills/wip/scrutinize/SKILL.md) — review a proposal or change against the problem
+  it's meant to solve: scope and simplicity, claims, docs and publication, and correctness. Returns
+  findings and a verdict; four-eyes and release-flow use its roles and keep their own stages and
+  corrections.
 - [harden-workflows](./skills/wip/harden-workflows/SKILL.md) — audit and harden GitHub Actions
   workflows to reduce what a dependency, plugin or action running in CI can do with the job's
   credentials: permissions per job, persisted checkout credentials, SHA pins, secrets, and publishing
