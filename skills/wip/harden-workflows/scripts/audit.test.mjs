@@ -54,6 +54,16 @@ test("job permissions replace workflow permissions; missing defaults remain visi
   assert.deepEqual(unset.slice(4, 6), ["(unset: repo default)", "default"]);
 });
 
+test("audits only the workflows of a clone's .github", (t) => {
+  const github = join(fixture(t), ".github");
+  mkdirSync(join(github, "workflows"), { recursive: true });
+  mkdirSync(join(github, "ISSUE_TEMPLATE"));
+  writeFileSync(join(github, "workflows", "ci.yml"), JSON.stringify({ on: "push", jobs: { build: {} } }));
+  writeFileSync(join(github, "ISSUE_TEMPLATE", "bug.yml"), "- not a workflow");
+  const rows = auditDirectory(github, JSON.parse).split("\n");
+  assert.deepEqual(rows.slice(1).map((row) => row.split("\t").slice(0, 3)), [["workflows", "ci.yml", "build"]]);
+});
+
 test("shows reusable workflows, inherited secrets and explicitly passed secrets", yamlOptions, () => {
   const rows = auditWorkflow(yaml.parse(`on: workflow_call
 jobs:

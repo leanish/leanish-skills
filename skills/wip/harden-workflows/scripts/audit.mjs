@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { readdirSync, readFileSync, realpathSync } from "node:fs";
 import { createRequire } from "node:module";
-import { join } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 export async function loadYaml() {
@@ -141,7 +141,9 @@ export function auditWorkflow(workflow, repo, file) {
 
 export function auditDirectory(root, parse) {
   const rows = [["repo", "workflow", "job", "triggers", "permissions", "writes", "secrets", "checkouts", "runsRepoCode", "uses"]];
-  for (const repo of readdirSync(root, { withFileTypes: true }).filter((entry) => entry.isDirectory()).sort((a, b) => a.name.localeCompare(b.name))) {
+  // A clone's `.github` also holds other YAML (issue forms, say): there, only `workflows` is read.
+  const inClone = basename(resolve(root)) === ".github";
+  for (const repo of readdirSync(root, { withFileTypes: true }).filter((entry) => entry.isDirectory() && (!inClone || entry.name === "workflows")).sort((a, b) => a.name.localeCompare(b.name))) {
     for (const file of readdirSync(join(root, repo.name), { withFileTypes: true }).filter((entry) => entry.isFile() && /\.ya?ml$/.test(entry.name)).sort((a, b) => a.name.localeCompare(b.name))) {
       const path = join(root, repo.name, file.name);
       try {
