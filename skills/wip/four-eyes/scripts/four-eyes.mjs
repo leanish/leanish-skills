@@ -647,7 +647,7 @@ export function formatBudget(limits) {
 export function waitableFailure(error) {
   // "You hit your spend cap set by the owner of your workspace": seen while Codex's limits said
   // `workspace_member_usage_limit_reached` and when the window resets, and calls worked again after that reset.
-  if (/usage limit|spend cap/i.test(error)) return "limit";
+  if (/usage limit|you hit your spend cap/i.test(error)) return "limit";
   if (/out of credits/i.test(error)) return "credits";
   return null;
 }
