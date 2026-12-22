@@ -164,8 +164,8 @@ both positions to the user. Never claim an agreement you didn't reach.
 ## If a call fails
 
 The error names the log (`[trace: …]`). Check it and what Codex already changed, so
-a retry doesn't redo it, then retry once. For a usage limit or missing credits,
-retry with `--wait` in the background: it checks Codex's limits every minute (no
-model call) and resumes the same thread once Codex is available. If it still
-fails, stop and tell the user the exact error; don't carry on alone. A label
-locked by a call that died has to be unlocked by hand (the error says how).
+a retry doesn't redo it, then retry once. For a usage limit, a spend cap or
+missing credits, retry with `--wait` in the background: it checks Codex's limits
+every minute (no model call) and resumes the same thread once Codex is available.
+If it still fails, stop and tell the user the exact error; don't carry on alone. A
+label locked by a call that died has to be unlocked by hand (the error says how).

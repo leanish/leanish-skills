@@ -645,7 +645,8 @@ export function formatBudget(limits) {
 
 // The kind of failure --wait can wait out, or null.
 export function waitableFailure(error) {
-  // "You hit your spend cap set by the owner of your workspace": what a team member reads when their window runs out.
+  // "You hit your spend cap set by the owner of your workspace": seen while Codex's limits said
+  // `workspace_member_usage_limit_reached` and when the window resets, and calls worked again after that reset.
   if (/usage limit|spend cap/i.test(error)) return "limit";
   if (/out of credits/i.test(error)) return "credits";
   return null;
@@ -959,9 +960,9 @@ Call (the first call on a label starts its thread; later calls resume it):
     --effort <effort>|highest       effort for this call (defaults: sol high, astra medium,
                                     luna highest); a new label keeps it
     --write                         Codex may edit the workspace on this call (else read-only)
-    --wait[=hours]                  on a usage limit or no credits, read Codex's limits every
-                                    $FOUR_EYES_RECHECK_SECONDS (default ${POLL_DEFAULT_SECONDS} s, no model
-                                    call) and retry the same thread once Codex is available
+    --wait[=hours]                  on a usage limit, spend cap or no credits, read Codex's
+                                    limits every $FOUR_EYES_RECHECK_SECONDS (default ${POLL_DEFAULT_SECONDS} s,
+                                    no model call) and retry the same thread once Codex is available
                                     (gives up after ${WAIT_DEFAULT_HOURS} h by default)
     --trace                         stream Codex's events to stderr
 
