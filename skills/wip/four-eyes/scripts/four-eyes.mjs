@@ -645,7 +645,8 @@ export function formatBudget(limits) {
 
 // The kind of failure --wait can wait out, or null.
 export function waitableFailure(error) {
-  if (/usage limit/i.test(error)) return "limit";
+  // "You hit your spend cap set by the owner of your workspace": what a team member reads when their window runs out.
+  if (/usage limit|spend cap/i.test(error)) return "limit";
   if (/out of credits/i.test(error)) return "credits";
   return null;
 }
