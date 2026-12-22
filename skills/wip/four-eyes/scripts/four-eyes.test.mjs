@@ -314,6 +314,8 @@ test("the budget shows readiness, each window, credits and limit-reset credits",
 
 test("only usage limits and missing credits are waitable", () => {
   assert.equal(waitableFailure("You've hit your usage limit. Try again at 2:54 AM."), "limit");
+  assert.equal(waitableFailure("You hit your spend cap set by the owner of your workspace. Ask an owner to increase your spend cap to continue."), "limit");
+  assert.equal(waitableFailure("403 Forbidden: You do not have permission to change the workspace spend cap"), null);
   assert.equal(waitableFailure("Your workspace is out of credits."), "credits");
   assert.equal(waitableFailure("401 Unauthorized"), null);
   assert.equal(waitableFailure(""), null);
