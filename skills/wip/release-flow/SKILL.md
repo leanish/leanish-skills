@@ -148,8 +148,9 @@ no detail and follow the steps below.
   `package-lock.json` fields; the repo's release doc says which ones), the
   CHANGELOG's "Unreleased" heading turned into the version and release date,
   and the version in the docs. Docs name the latest published version, and only where
-  a reader copies it or needs it; the release PR moves it together with the
-  CHANGELOG. Feature PRs document the upcoming version
+  a reader copies it or needs it. It stays there while candidates are tested, and the
+  release PR moves it, together with the CHANGELOG, to the version about to be
+  published. Feature PRs document the upcoming version
   under "Unreleased"; they never change the version itself.
 - Right before merging, verify main is still at the candidate's commit. On the
   release PR branch, verify `git diff v<rc> HEAD` shows only release metadata.
