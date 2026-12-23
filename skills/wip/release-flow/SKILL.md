@@ -30,6 +30,9 @@ call. Without the wrapper, name the model yourself and check which one answered.
   services with synthetic or test data, never private data. Run on the adopters
   where the release's changes apply. Unit tests with fakes are not enough.
   Verify effects yourself (files, PRs, CI); don't trust a model's report.
+- Before tagging the first candidate, compare the docs with what changed since the
+  previous release, and fix what no longer matches. Repeat it for what a later
+  candidate changes.
 
 Review each candidate in order. Start each step only if the previous step found
 no blocker. Every review, in every step, is one exhaustive pass: it goes through
@@ -144,7 +147,9 @@ no detail and follow the steps below.
   or set the released version in `package.json` and its matching
   `package-lock.json` fields; the repo's release doc says which ones), the
   CHANGELOG's "Unreleased" heading turned into the version and release date,
-  and docs that name the current release. Feature PRs document the upcoming version
+  and the version in the docs. Docs name the latest published version, and only where
+  a reader copies it or needs it; the release PR moves it together with the
+  CHANGELOG. Feature PRs document the upcoming version
   under "Unreleased"; they never change the version itself.
 - Right before merging, verify main is still at the candidate's commit. On the
   release PR branch, verify `git diff v<rc> HEAD` shows only release metadata.
@@ -169,8 +174,8 @@ no detail and follow the steps below.
   packages to external registries only with the user's explicit OK; when creating
   the release starts that publish, get the OK before creating the release.
 - Right after publishing, open a PR that only starts the next development
-  version (for example, `X.Y.(Z+1)-SNAPSHOT`), adds the new CHANGELOG heading and
-  updates docs pointing at it. Keep main carrying the next development version;
+  version (for example, `X.Y.(Z+1)-SNAPSHOT`) and adds a new "Unreleased" heading to
+  the CHANGELOG. The docs keep naming the published version. Keep main carrying the next development version;
   no other PR changes it.
 
 ## Adopters and deployment
