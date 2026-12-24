@@ -95,6 +95,13 @@ test("only the last turn counts: a later failure undoes an earlier completion, a
     message: "recovered",
     error: "",
   });
+  const completedThenStarted = lines(
+    { type: "turn.started" },
+    { type: "item.completed", item: { type: "agent_message", text: "first" } },
+    { type: "turn.completed" },
+    { type: "turn.started" }
+  );
+  assert.deepEqual((({ completed, message }) => ({ completed, message }))(parseTurnOutcome(completedThenStarted)), { completed: false, message: "" });
 });
 
 test("takes the first thread id and the last message; ignores non-JSON noise", () => {
@@ -134,6 +141,7 @@ test("a label runs on its own model and effort unless this call overrides them",
   const record = { threadId: "t", model: "sol", effort: "xhigh" };
   assert.deepEqual(chooseSettings(record, {}), { model: "sol", effort: "xhigh" });
   assert.deepEqual(chooseSettings(record, { effort: "low" }), { model: "sol", effort: "low" });
+  assert.deepEqual(chooseSettings(record, { model: "sol" }), { model: "sol", effort: "xhigh" });
   // Switching model for one call takes that family's default, not the label's effort.
   assert.deepEqual(chooseSettings(record, { model: "astra" }), { model: "astra", effort: "medium" });
   assert.deepEqual(chooseSettings(record, { model: "astra", effort: "high" }), { model: "astra", effort: "high" });
@@ -169,6 +177,7 @@ test("a family with no listed model, or an invalid cache, fails instead of downg
   assert.throws(() => resolveModel("astra", modelsOf(["gpt-6-sol"])), /no listed gpt-<version>-astra/);
   assert.throws(() => parseModelsCache("not json"), /invalid Codex model cache/);
   assert.throws(() => parseModelsCache("{}"), /no "models" array/);
+  assert.throws(() => parseModelsCache('{"models":{}}'), /no "models" array/);
 });
 
 test("efforts are checked against what the resolved model supports", () => {
@@ -685,6 +694,28 @@ test("--model and --write apply to one call only; the label keeps its thread and
   assert.equal(s.record("task").rounds, 4);
 });
 
+test("--effort applies to one call only; the label keeps its own", () => {
+  const s = sandbox();
+  s.run(["task", "--effort", "high", "--message", "plan"]);
+  s.run(["task", "--effort", "low", "--message", "quick look"]);
+  s.run(["task", "--message", "back"]);
+  assert.deepEqual(s.calls().map((call) => effortOf(call.args)), ["high", "low", "high"].map((effort) => `model_reasoning_effort="${effort}"`));
+  assert.equal(s.record("task").effort, "high");
+});
+
+test("a family fails on an effort its newest model lacks, instead of using an older one that has it", () => {
+  const s = sandbox();
+  const models = [
+    { slug: "gpt-6-sol", visibility: "list", supported_reasoning_levels: LEVELS },
+    { slug: "gpt-6.1-sol", visibility: "list", supported_reasoning_levels: LEVELS.filter(({ effort }) => effort !== "max") },
+  ];
+  writeFileSync(join(s.env.CODEX_HOME, "models_cache.json"), JSON.stringify({ models }));
+  const res = s.run(["task", "--model", "sol", "--effort", "max", "--message", "review"]);
+  assert.notEqual(res.status, 0);
+  assert.match(res.stderr, /gpt-6\.1-sol does not support effort "max"/);
+  assert.equal(s.calls().length, 0);
+});
+
 test("a failed first call keeps the thread, so the next call resumes it", () => {
   const s = sandbox();
   s.plan("credits");
@@ -827,9 +858,13 @@ test("a call keeps the 100 most recent logs, its own included", () => {
     utimesSync(join(logs, name), 1_000_000 - age, 1_000_000 - age);
   }
 
+  writeFileSync(join(logs, "keep.txt"), "");
+  utimesSync(join(logs, "keep.txt"), 1, 1);
+
   assert.equal(s.run(["task", "--message", "review"]).status, 0);
 
-  const kept = readdirSync(logs).sort();
+  assert.equal(existsSync(join(logs, "keep.txt")), true);
+  const kept = readdirSync(logs).filter((name) => name.endsWith(".jsonl")).sort();
   assert.deepEqual(kept.slice(0, 99), earlier.slice(0, 99));
   assert.equal(kept.length, 100);
   assert.match(kept[99], /^task-/);

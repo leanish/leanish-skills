@@ -362,6 +362,7 @@ function compareVersions(a, b) {
 }
 
 // The codex model for a model name, and the efforts it supports (null when unknown).
+// A family never falls back to an older version, not even for an effort only that one has.
 export function resolveModel(name, loadModels) {
   if (!Object.hasOwn(FAMILY_EFFORT, name)) {
     let models;
