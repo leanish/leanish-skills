@@ -18,16 +18,14 @@ Have Codex, an agent outside Claude, check the work, to be more certain that it'
 
 ## The loop
 
-1. **Plan.** The planner writes numbered items: claim, reason, worth doing (yes/no). The other side does its own pass, agrees or disagrees with reasons, and adds what's missing. In the same call, it does the scope role of [scrutinize](../scrutinize/SKILL.md), with its packet. Every design or logic change gets this step; only trivial or mechanical edits skip it.
+1. **Plan.** The planner writes numbered items: claim, reason, worth doing (yes/no). The other side does its own pass, agrees or disagrees with reasons, and adds what's missing. In the same call, it does the scope role of [scrutinize](../scrutinize/SKILL.md), with its packet. Every design or logic change gets this step.
 2. **Implement** the agreed items.
 3. **Review.** The Haiku reviewers (below) run first. Then whoever didn't implement reviews the diff with scrutinize's packet and correctness brief, or before/after evidence for changes outside Git, and only then settles the Haiku findings. If the diff adds a mechanism, area or requirement the plan didn't have, it repeats the scope role.
-4. **Final check.** Before saying it's done, whoever didn't implement checks the end state against the original request: everything asked is done, the relevant checks ran, docs match, open points are listed. It can share a call with step 3 when both look at the same state; any later edit reopens it. Before merging a PR, its current head needs a valid review; one of an earlier head counts only if nothing relevant changed since.
+4. **Final check.** Before saying it's done, whoever didn't implement checks the end state against the original request: everything asked is done, the relevant checks ran, docs match, open points are listed. It can share a call with step 3 when both look at the same state; any later edit reopens it, except those under "What skips the review". Before merging a PR, its current head needs a valid review; one of an earlier head counts only if nothing relevant changed since, and those edits don't count as relevant.
 
 **A review or a question with no change** is step 1 alone: both look independently, settle, and tell the user where you agree and where you don't.
 
-**Trivial requests** (a quick question, a typo) Claude handles directly, unless the user asks for Codex.
-
-Settle each step before the next. Corrections and follow-ups, including later requests from the user, go through the same loop; an agreed, concrete correction is its own plan. If you changed something before Codex saw the plan, tell the user.
+Settle each step before the next. Corrections and follow-ups, including later requests from the user, go through the same loop, except those under "What skips the review"; an agreed, concrete correction is its own plan. If you changed something before Codex saw the plan, tell the user.
 
 At the end, tell the user:
 
@@ -35,6 +33,14 @@ At the end, tell the user:
 - pre-existing problems a review found outside the change: propose an issue per cause, with its evidence, unless one is already open, and let the user decide whether to open it. Anything exploitable stays out of public issues (see "Exploitable limitations" in release-flow).
 
 Releases follow [release-flow](../release-flow/SKILL.md) when it's installed (`npx skills@latest add leanish/leanish-skills --skill release-flow -a <agent>`); without it, the repo's own release docs.
+
+## What skips the review
+
+Unless the user asks for Codex:
+
+- **Trivial requests** (a quick question, a typo): Claude handles them directly.
+- **Edits Claude judges mechanical and free of problems** (a simple rename, for example): they skip every step with Codex and the Haiku reviewers. Claude still runs the relevant checks.
+- **Edits that only apply what the reviewer asked for**: they don't need another review. Claude compares the diff with the finding and runs the relevant checks; only the claims reviewer may have to run again (see below). An edit that goes beyond what was asked is a new change, and it's reviewed.
 
 ## Roles
 
@@ -44,7 +50,7 @@ These reviewers replace scrutinize's defaults: the three Haiku reviewers, whoeve
 
 ## Haiku reviewers
 
-Three read-only Haiku sub-agents review each change in parallel, before it's published (for a PR, before opening it): scrutinize's claims reviewer, checklist reviewer and gap-hunter, each with only the input scrutinize names.
+Three read-only Haiku sub-agents review each change that needs review, in parallel, before it's published (for a PR, before opening it): scrutinize's claims reviewer, checklist reviewer and gap-hunter, each with only the input scrutinize names.
 
 - The claims reviewer checks the drafted PR text against the local check output. It runs again when either, or the code behind a claim, changes, or CI disagrees.
 - Whoever reviews correctness gets their findings only after writing its own, and confirms, rebuts or re-rates each with evidence. Claude resolves the dismissals that change the verdict and anything material still open, reading the code only where a finding needs it.
@@ -76,7 +82,7 @@ Three read-only Haiku sub-agents review each change in parallel, before it's pub
 
 ## Settling
 
-For each open point, concede or rebut with a reason; reopen a settled point only if something material changes. Stop when nothing is open or the arguments repeat: up to 5 rounds per debate (10 if still converging). If you don't settle, bring in Astra on the same label (`--model astra`); if that doesn't settle it either, report both positions to the user. Never claim an agreement you didn't reach.
+For each open point, concede or rebut with a reason; reopen a settled point only if something material changes. Applying an agreed fix doesn't need another round. Stop when nothing is open or the arguments repeat: up to 5 rounds per debate (10 if still converging). If you don't settle, bring in Astra on the same label (`--model astra`); if that doesn't settle it either, report both positions to the user. Never claim an agreement you didn't reach.
 
 ## If a call fails
 
