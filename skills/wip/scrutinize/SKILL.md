@@ -54,9 +54,12 @@ any other review of the change, the implementer's included.
 
 These are responsibilities, not mandatory calls. A proposal with no code yet gets
 only the scope role. Standalone, roles may share a call on a narrow change, but a
-behavior change keeps an independent correctness pass. A typo needs none of them,
-unless the user asks. A mechanical edit skips only the scope role; an edit that
-changes behavior isn't mechanical.
+behavior change keeps an independent correctness pass. A mechanical edit (a typo,
+renaming a local variable) needs none of them: whoever runs this checks that the whole
+diff changes no behavior or contract, and that the relevant checks pass. When in
+doubt, it isn't mechanical. The claims reviewer still runs when the published text,
+the check output or the code behind a claim changes, or CI disagrees. If the user
+asks to review the edit, calling this skill included, the roles run.
 
 Use the reviewers the invocation assigns; an assignment replaces these defaults
 entirely. With none assigned, the roles that apply go to:
@@ -200,7 +203,14 @@ this, whose process handles disclosure and the fix.
 
 ## Report
 
-Return the verdict and the head or material it covers. A later edit needs the affected roles again.
+Return the verdict and the head or material it covers. A later edit needs the affected roles again,
+unless it's mechanical (see Roles) or an exact fix agreed with the reviewer. For that
+fix, whoever runs this compares the whole diff with what was agreed and runs the
+relevant checks; a role runs again only if the fix reaches something its review didn't
+cover, or as Roles says for claims. Anything the agreement left open, or that the edit
+adds, needs the affected roles. A flow with stricter rules, such as a release's, keeps
+them.
+
 Put findings that determine the verdict first, then order the rest by impact,
 with preferences last. Do not infer "no changes required" from silence or tool
 failure.
