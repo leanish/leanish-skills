@@ -23,4 +23,4 @@ An existing label resumes its thread, so the review needs a new one.
 2. Before the first call, `node "$SCRIPT" --show <label>` must answer `no thread for label` (exit 1). Any other answer or error doesn't show that the label is free: pick another name, or `--reset` it if its old thread can go.
 3. After the first call, its status line must say `action=start`. If it says `resume`, the review isn't fresh: redo it on a new label.
 
-One exception: a retry after a usage limit also says `resume`, whoever started the thread. That review is fresh only if `createdAt` in `--show <label>` is the time in the name of that call's own first log (`~/.claude/four-eyes/logs/<label>-…`).
+One exception: if a usage-limit retry reports `action=resume`, keep the review only if `createdAt` in `--show <label>` matches the timestamp in your own first attempt's log. If you can't identify that log, use a fresh label.

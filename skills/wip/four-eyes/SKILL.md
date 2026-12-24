@@ -18,10 +18,10 @@ Have Codex, an agent outside Claude, check the work, to be more certain that it'
 
 ## The loop
 
-1. **Plan.** The planner writes numbered items: claim, reason, worth doing (yes/no). The other side does its own pass, agrees or disagrees with reasons, and adds what's missing. In the same call, it does the scope role of [scrutinize](../scrutinize/SKILL.md), with its packet. Every design or logic change gets this step.
+1. **Plan.** The planner writes numbered items: claim, reason, worth doing (yes/no). The other side does its own pass, agrees or disagrees with reasons, and adds what's missing. In the same call, it does the scope role of [scrutinize](../scrutinize/SKILL.md), with its packet. Every design or logic change gets this step unless it is an exact fix agreed with the Codex reviewer.
 2. **Implement** the agreed items.
-3. **Review.** The Haiku reviewers (below) run first. Then whoever didn't implement reviews the diff with scrutinize's packet and correctness brief, or before/after evidence for changes outside Git, and only then settles the Haiku findings. If the diff adds a mechanism, area or requirement the plan didn't have, it repeats the scope role.
-4. **Final check.** Before saying it's done, whoever didn't implement checks the end state against the original request: everything asked is done, the relevant checks ran, docs match, open points are listed. It can share a call with step 3 when both look at the same state; any later edit reopens it, except those under "What skips the review". Before merging a PR, its current head needs a valid review; one of an earlier head counts only if nothing relevant changed since, and those edits don't count as relevant.
+3. **Review.** The Haiku reviewers (below) run first. Then whoever didn't implement reviews the diff with scrutinize's packet and correctness brief, or before/after evidence for changes outside Git, and only then, in the same review, settles the Haiku findings. If the diff adds a mechanism, area or requirement the plan didn't have, it repeats the scope role.
+4. **Final check.** Before saying it's done, whoever didn't implement checks the end state against the original request: everything asked is done, the relevant checks ran, docs match, open points are listed. It can share a call with step 3 when both look at the same state. Later edits reopen the final check unless Claude verifies that every change since the reviewed state qualifies for an exception under "What skips the review", the relevant checks pass and the final conclusions still hold. Before merging, make sure all non-exempt changes on the current head have a valid review and all blockers are resolved.
 
 **A review or a question with no change** is step 1 alone: both look independently, settle, and tell the user where you agree and where you don't.
 
@@ -36,11 +36,11 @@ Releases follow [release-flow](../release-flow/SKILL.md) when it's installed (`n
 
 ## What skips the review
 
-Unless the user asks for Codex:
-
 - **Trivial requests** (a quick question, a typo): Claude handles them directly.
-- **Edits Claude judges mechanical and free of problems** (a simple rename, for example): they skip every step with Codex and the Haiku reviewers. Claude still runs the relevant checks.
-- **Edits that only apply what the reviewer asked for**: they don't need another review. Claude compares the diff with the finding and runs the relevant checks; only the claims reviewer may have to run again (see below). An edit that goes beyond what was asked is a new change, and it's reviewed.
+- **Mechanical edits that Claude judges free of problems**, after checking the whole diff: they change no behavior or contract (renaming a local variable, for example). They skip Codex and the Haiku reviewers, but not the relevant checks. When in doubt, it isn't mechanical.
+- **An exact fix agreed with the Codex reviewer** doesn't need another Codex review. Claude compares the whole diff with what was agreed and runs the relevant checks. Anything the agreement left open, or that the edit adds, goes through the loop. A Haiku reviewer runs again only if the fix reaches something its review didn't cover.
+
+The claims reviewer still follows the rules below for skipped edits. If the user asks Codex to answer a question or review an edit or result, do it. Releases, and any review required separately, keep their own rules.
 
 ## Roles
 
@@ -82,10 +82,10 @@ Three read-only Haiku sub-agents review each change that needs review, in parall
 
 ## Settling
 
-For each open point, concede or rebut with a reason; reopen a settled point only if something material changes. Applying an agreed fix doesn't need another round. Stop when nothing is open or the arguments repeat: up to 5 rounds per debate (10 if still converging). If you don't settle, bring in Astra on the same label (`--model astra`); if that doesn't settle it either, report both positions to the user. Never claim an agreement you didn't reach.
+For each open point, concede or rebut with a reason; reopen a settled point only if something material changes. Applying an exact fix agreed with the Codex reviewer doesn't need another round. Stop when nothing is open or the arguments repeat: up to 5 rounds per debate (10 if still converging). If you don't settle, bring in Astra on the same label (`--model astra`); if that doesn't settle it either, report both positions to the user. Never claim an agreement you didn't reach.
 
 ## If a call fails
 
-1. Check the log the error names (`[trace: …]`) and what Codex already changed, so a retry doesn't redo it.
-2. Retry once. For a usage limit, a spend cap or missing credits, retry with `--wait` in the background: it resumes the same thread once Codex is available.
+1. Check the log, if the error names one (`[trace: …]`), and what Codex already changed, so a retry doesn't redo it.
+2. Retry once. For a usage limit, a spend cap or missing credits, retry with `--wait` in the background: it retries once Codex is available, resuming the thread if one exists.
 3. If it still fails, stop and tell the user the exact error; don't carry on alone.
