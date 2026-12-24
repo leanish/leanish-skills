@@ -19,6 +19,7 @@ Pick the skills and agents when asked. Add `-g` to install them for your user.
 | "Can we ship it?" Release candidates, publishing and adopters | [release-flow](skills/wip/release-flow/SKILL.md) | Claude Code, Codex |
 | "What could a bad dependency do in our CI?" | [harden-workflows](skills/wip/harden-workflows/SKILL.md) | Claude Code, Codex |
 | "Will reviewers understand this PR?" | [pr-description](skills/wip/pr-description/SKILL.md) | Any agent with `SKILL.md` support |
+| "Is this comment worth keeping, or is it a test?" | [code-comments](skills/wip/code-comments/SKILL.md) | Any agent with `SKILL.md` support |
 | "Why is this costing so much?" | [frugality](skills/wip/frugality/SKILL.md) | Codex |
 
 Install `scrutinize` along with `four-eyes` or `release-flow`: both use it. In Claude Code, `scrutinize` calls
@@ -31,7 +32,7 @@ Then call a skill by name: `/four-eyes` in Claude Code, `$frugality` in Codex. T
 npx skills@latest add leanish/leanish-skills --skill four-eyes --skill scrutinize -a claude-code
 ```
 
-These six are ours and still changing, which is why they live in `wip/`.
+These seven are ours and still changing, which is why they live in `wip/`.
 
 ## Good skills by others
 
