@@ -2,7 +2,7 @@ import { after, test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { spawn, spawnSync } from "node:child_process";
-import { closeSync, existsSync, mkdirSync, mkdtempSync, open, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync, writeSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, mkdtempSync, open, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, utimesSync, writeFileSync, writeSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -814,6 +814,25 @@ test("--wait gives up at its deadline, and never waits on other failures", () =>
   assert.match(res.stderr, /codex finished without completing a turn/);
   assert.equal(t.calls().length, 1);
   assert.equal(t.polls(), 0);
+});
+
+test("a call keeps the 100 most recent logs, its own included", () => {
+  const s = sandbox();
+  const logs = join(s.root, "state", "logs");
+  mkdirSync(logs, { recursive: true });
+  // The names sort the other way around, so only the time can tell which log is older.
+  const earlier = Array.from({ length: 101 }, (_, age) => `${String(age).padStart(3, "0")}.jsonl`);
+  for (const [age, name] of earlier.entries()) {
+    writeFileSync(join(logs, name), "");
+    utimesSync(join(logs, name), 1_000_000 - age, 1_000_000 - age);
+  }
+
+  assert.equal(s.run(["task", "--message", "review"]).status, 0);
+
+  const kept = readdirSync(logs).sort();
+  assert.deepEqual(kept.slice(0, 99), earlier.slice(0, 99));
+  assert.equal(kept.length, 100);
+  assert.match(kept[99], /^task-/);
 });
 
 test("an empty reply is a failure, not a successful round", () => {

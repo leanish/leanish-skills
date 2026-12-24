@@ -32,7 +32,7 @@ import { pathToFileURL } from "node:url";
 const STATE_DIR = process.env.FOUR_EYES_HOME || join(homedir(), ".claude", "four-eyes");
 const LABELS_DIR = join(STATE_DIR, "labels");
 const LOG_DIR = join(STATE_DIR, "logs");
-const LOG_KEEP = 100; // most-recent logs to retain; older ones are pruned
+const LOG_KEEP = 100;
 const MODELS_CACHE_FILE = join(process.env.CODEX_HOME || join(homedir(), ".codex"), "models_cache.json");
 
 // Labels become filenames, so keep them to a safe slug with an alphanumeric start
@@ -60,9 +60,9 @@ const RETRY_NOTE =
   "Note: your previous attempt at this message stopped on a Codex usage limit. Check what you " +
   "already did (files changed, commands run) before continuing, and don't redo it.\n\n";
 
-let heldLocks = []; // the lock files this process owns
+let heldLocks = [];
 let currentChild = null; // the running codex process, if any
-let cancelledBy = null; // the signal that cancelled this run, if any
+let cancelledBy = null;
 
 function die(message, code = 1) {
   process.stderr.write(`[four-eyes] error: ${message}\n`);
@@ -121,8 +121,7 @@ function writeFileAtomic(path, contents) {
   renameSync(tmp, path);
 }
 
-// Why a parsed record can't be used, or null when it can. Fields older records lack
-// are fine; fields that are present must have the right type.
+// Why a parsed record can't be used, or null when it can.
 export function recordProblem(record) {
   if (!record || typeof record !== "object" || Array.isArray(record)) return "not a JSON object";
   if (typeof record.threadId !== "string" || record.threadId === "") return "no threadId";
@@ -314,23 +313,17 @@ function resolvePrompt(opts) {
   return opts.promptParts.join(" ");
 }
 
-// The default effort for a family, or for a concrete model of a family
-// (`gpt-6-luna` gets Luna's); null for anything else.
 function familyEffort(model) {
   const family = Object.hasOwn(FAMILY_EFFORT, model) ? model : FAMILY_SLUG_RE.exec(model)?.[1];
   return family != null && Object.hasOwn(FAMILY_EFFORT, family) ? FAMILY_EFFORT[family] : null;
 }
 
-// Model and effort names for one call. --model and --effort apply to this call
-// only; without them the call runs on the label's model and effort. When a call
-// switches model, or nothing set an effort, the family's default effort applies.
 export function chooseSettings(record, opts) {
   const model = opts.model ?? record?.model ?? DEFAULT_MODEL;
   const labelEffort = model === record?.model ? record.effort : null;
   return { model, effort: opts.effort ?? labelEffort ?? familyEffort(model) };
 }
 
-// Parses Codex's model cache text; throws when it isn't JSON with a `models` array.
 export function parseModelsCache(text) {
   let cache;
   try {
@@ -368,9 +361,6 @@ function compareVersions(a, b) {
 }
 
 // The codex model for a model name, and the efforts it supports (null when unknown).
-// A family becomes its newest listed `gpt-<version>-<family>` (versions compare by
-// integer parts, so 6.10 > 6.9), failing rather than falling back to an older one.
-// Any other name is a concrete model, passed as is.
 export function resolveModel(name, loadModels) {
   if (!Object.hasOwn(FAMILY_EFFORT, name)) {
     let models;
@@ -391,9 +381,7 @@ export function resolveModel(name, loadModels) {
   return { slug: newest.entry.slug, efforts: effortsOf(newest.entry) };
 }
 
-// The effort codex gets: "highest" becomes the model's highest supported effort; any
-// other effort must be one the model supports (or a known effort name, when the
-// cache doesn't list the model). Null leaves the effort to codex's config.
+// Null leaves the effort to codex's config.
 export function resolveEffort(effort, slug, efforts) {
   if (effort == null) return null;
   if (effort === HIGHEST) {
@@ -433,8 +421,6 @@ function parseEvent(line) {
   }
 }
 
-// Folds Codex's JSONL events, one line at a time, into what a call needs. Only the
-// last turn counts: `turn.started` resets its completion, reply and error.
 export function createOutcome() {
   let threadId = null;
   let error = "";
@@ -694,7 +680,6 @@ async function waitForCodex({ deadline, poll, lastRealAttemptAt, cooldownUntil, 
   }
 }
 
-// Prune the log dir to the most-recent LOG_KEEP files.
 function pruneLogs() {
   let entries;
   try {
