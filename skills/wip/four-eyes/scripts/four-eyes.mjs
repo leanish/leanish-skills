@@ -121,7 +121,8 @@ function writeFileAtomic(path, contents) {
   renameSync(tmp, path);
 }
 
-// Why a parsed record can't be used, or null when it can.
+// Why a parsed record can't be used, or null when it can. Fields older records lack
+// are fine; fields that are present must have the right type.
 export function recordProblem(record) {
   if (!record || typeof record !== "object" || Array.isArray(record)) return "not a JSON object";
   if (typeof record.threadId !== "string" || record.threadId === "") return "no threadId";
