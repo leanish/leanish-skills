@@ -52,14 +52,15 @@ any other review of the change, the implementer's included.
 
 ## Roles
 
-These are responsibilities, not mandatory calls. A proposal with no code yet gets
-only the scope role. Standalone, roles may share a call on a narrow change, but a
-behavior change keeps an independent correctness pass. A mechanical edit (a typo,
-renaming a local variable) needs none of them: whoever runs this checks that the whole
-diff changes no behavior or contract, and that the relevant checks pass. When in
-doubt, it isn't mechanical. The claims reviewer still runs when the published text,
-the check output or the code behind a claim changes, or CI disagrees. If the user
-asks to review the edit, calling this skill included, the roles run.
+These are responsibilities, not mandatory calls. A proposal with no code yet gets only
+the scope role. Standalone, roles may share a call on a narrow change, but a behavior
+change keeps an independent correctness pass. For a mechanical edit (a typo, renaming a
+local variable), skip the roles only after checking that the whole diff is mechanical,
+preserves logic, behavior and contracts, introduces no problems, and passes the relevant
+checks. When in doubt, run the roles. Claims review still runs when text intended for
+publication, its check output, or code behind a claim changes, or CI disagrees. An
+explicit request to scrutinize runs all applicable roles. Separately required reviews,
+including release reviews, still apply.
 
 Use the reviewers the invocation assigns; an assignment replaces these defaults
 entirely. With none assigned, the roles that apply go to:
@@ -203,13 +204,16 @@ this, whose process handles disclosure and the fix.
 
 ## Report
 
-Return the verdict and the head or material it covers. A later edit needs the affected roles again,
-unless it's mechanical (see Roles) or an exact fix agreed with the reviewer. For that
-fix, whoever runs this compares the whole diff with what was agreed and runs the
-relevant checks; a role runs again only if the fix reaches something its review didn't
-cover, or as Roles says for claims. Anything the agreement left open, or that the edit
-adds, needs the affected roles. A flow with stricter rules, such as a release's, keeps
-them.
+Return the verdict and the head or material it covers. A later edit needs the affected
+roles again, unless it's a mechanical edit (see Roles) or an exact fix. An explicit
+request to scrutinize runs all applicable roles. Separately required reviews, including
+release reviews, still apply.
+
+Skip repeat review of an exact fix only if the independent correctness reviewer agreed
+to it, the full delta from the reviewed state matches the agreement, and the relevant
+checks pass. Review any open or added change and its interaction with the fix. Skip
+only repeat reviews whose prior coverage still holds. Run newly applicable and
+still-required reviews, including claims under Roles.
 
 Put findings that determine the verdict first, then order the rest by impact,
 with preferences last. Do not infer "no changes required" from silence or tool
@@ -222,7 +226,7 @@ failure.
 - **Incomplete:** material evidence is missing, the scope reviewer said a summary
   isn't enough, or a required reviewer is unavailable.
 
-With no reviewer other than whoever implemented it, it's a self-check: its
-verdict is at best incomplete, since a required reviewer is missing. For each role,
-say who reviewed, whether the review was unprimed or continued a thread, the
-confirmed and dismissed findings with why, and the time and tokens when observed.
+Report the reviewed head, any later edits exempted from review, and why. Report a wholly
+exempt edit as a self-check. A missing required reviewer makes the verdict incomplete.
+For each role, say who reviewed, whether the review was unprimed or continued a thread,
+the confirmed and dismissed findings with why, and the time and tokens when observed.
