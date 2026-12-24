@@ -39,9 +39,9 @@ in parallel, read-only. Sol settles their findings after its own review, below.
 **Review and final check** (same label, same state):
 
 > **Round 1** — Codex runs the payments tests (`--write`, changing nothing but build
-> output) and finds no test for the idempotency key. Claude adds it (an agreed, concrete correction is its own plan) and runs the Haiku reviews on the new diff.
-> **Round 2** — Codex: the diff is correct, the request is met, tests pass.
-> **Settled.**
+> output). The diff is correct and the request is met, but there's no test for the idempotency key: it asks for one.
+> **Claude** adds that test and nothing else, compares the diff with the finding and runs the tests: they pass. The claims
+> reviewer runs again, since the test results changed. No second Codex round: it's the exact fix agreed. **Settled.**
 
 Report: #1, #2, #4 done; #3 skipped as cosmetic; nothing unresolved.
 
@@ -87,9 +87,9 @@ Use readable-path allowlists. Never list private folders as forbidden paths.
 reviewers. Claude reviews the diff and writes its own findings, then reads the
 Haiku ones. The checklist reviewer found the TTL isn't reset on update, which
 Claude missed; Claude reads the relevant code, confirms it and sends it with a
-fix. Codex fixes it and adds a test (one `--write` call). Claude reviews the new
-diff first, then the repeated Haiku reviews, and checks the end state against the
-request: done.
+fix, and asks for a regression test too. Codex makes both (one `--write` call). Claude
+reruns the affected Haiku reviews and the relevant checks, reviews the new diff and
+checks the end state against the request: done.
 
 **Astra**, only because the user asked for an extra look (same thread, one call):
 
