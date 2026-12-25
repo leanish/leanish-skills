@@ -2,7 +2,7 @@
 
 **Teach your coding agent to doubt, review and release like a careful engineer.**
 
-**Why it exists:** to do recurring work the same way every time, without explaining the same steps to the agent again.
+**Why it exists:** to make recurring tasks consistent, without having to instruct your AI agents on the same process twice.
 
 Skills for Claude Code, Codex and other agents. Install them from your project:
 
