@@ -23,8 +23,8 @@ worth if that code is hostile. Background, sources and the scripts' contract: [R
 1. **Inventory.** `scripts/fetch-workflows.sh <owner> <empty dir> [repo...]` saves the default branch's workflows of
    the owner's non-archived repositories that the `gh` login can read, then `node scripts/audit.mjs <dir>` prints one row per job:
    triggers, *declared* permissions, write scopes, referenced secrets (named ones, `(dynamic)` for a computed index,
-   `(all)` for the whole context), checkouts, external refs (unpinned ones
-   marked) and whether it has steps that *may* run repository code. The table finds candidates; it doesn't resolve
+   `(all)` for the whole context, and `(inherit)` or `passed:<name>` for those handed to a called workflow),
+   checkouts, `uses:` refs (unpinned external ones marked) and whether it has steps that *may* run repository code. The table finds candidates; it doesn't resolve
    called workflows, workflow-level `env`, or what an action runs (Gradle's dependency submission builds the project
    without a `run:` step). Read the workflows and the actions before judging a row.
 2. **Check each job** against the rules below. Record repository, file, job, rule, and what the credential could do if

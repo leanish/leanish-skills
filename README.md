@@ -33,6 +33,10 @@ Then call a skill by name: `/four-eyes` in Claude Code, `$frugality` in Codex. T
 npx skills@latest add leanish/leanish-skills --skill four-eyes --skill scrutinize -a claude-code
 ```
 
+`four-eyes` and `code-comments` also come with a one-paragraph rule for every session
+([four-eyes](skills/wip/four-eyes/rule.md), [code-comments](skills/wip/code-comments/rule.md)). Nothing loads it by
+itself: use your agent's startup hook.
+
 These eight are ours and still changing, which is why they live in `wip/`.
 
 ## Good skills by others
