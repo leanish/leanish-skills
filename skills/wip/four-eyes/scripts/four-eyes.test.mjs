@@ -124,8 +124,8 @@ test("takes the first thread id and the last message; ignores non-JSON noise", (
 
 // ---- model and effort ----
 
-test("a new label runs on Sol at high; Astra defaults to medium and Luna to its highest effort", () => {
-  assert.deepEqual(chooseSettings(null, {}), { model: "sol", effort: "high" });
+test("a new label runs on Sol at medium; Astra defaults to medium and Luna to its highest effort", () => {
+  assert.deepEqual(chooseSettings(null, {}), { model: "sol", effort: "medium" });
   assert.deepEqual(chooseSettings(null, { model: "astra" }), { model: "astra", effort: "medium" });
   assert.deepEqual(chooseSettings(null, { model: "luna" }), { model: "luna", effort: "highest" });
 });
@@ -659,16 +659,16 @@ if (TEARDOWN_PROBE) {
   }
 }
 
-test("a first call starts a read-only Sol thread at high and records the label", () => {
+test("a first call starts a read-only Sol thread at medium and records the label", () => {
   const s = sandbox();
   const res = s.run(["task", "--message", "review this"]);
   assert.equal(res.status, 0, res.stderr);
   assert.equal(res.stdout, "reply 1\n");
-  assert.match(res.stderr, /action=start thread=thread-1 round=1 model=gpt-6.1-sol effort=high sandbox=read-only/);
+  assert.match(res.stderr, /action=start thread=thread-1 round=1 model=gpt-6.1-sol effort=medium sandbox=read-only/);
   const [call] = s.calls();
   assert.equal(call.prompt, "review this");
   assert.equal(sandboxOf(call.args), "read-only");
-  assert.equal(effortOf(call.args), 'model_reasoning_effort="high"');
+  assert.equal(effortOf(call.args), 'model_reasoning_effort="medium"');
   assert.deepEqual(
     (({ threadId, model, effort, rounds, lastStatus, cwd }) => ({ threadId, model, effort, rounds, lastStatus, cwd }))(s.record("task")),
     { threadId: "thread-1", model: "sol", effort: null, rounds: 1, lastStatus: "succeeded", cwd: s.work }
@@ -689,7 +689,7 @@ test("--model and --write apply to one call only; the label keeps its thread and
   assert.deepEqual(second.args.slice(0, 3), ["exec", "resume", "thread-1"]);
   assert.equal(sandboxOf(second.args), 'sandbox_mode="workspace-write"');
   assert.equal(sandboxOf(third.args), 'sandbox_mode="read-only"');
-  assert.deepEqual([fourth.args[fourth.args.indexOf("--model") + 1], effortOf(fourth.args)], ["gpt-6.1-sol", 'model_reasoning_effort="high"']);
+  assert.deepEqual([fourth.args[fourth.args.indexOf("--model") + 1], effortOf(fourth.args)], ["gpt-6.1-sol", 'model_reasoning_effort="medium"']);
   assert.equal(s.record("task").model, "sol");
   assert.equal(s.record("task").rounds, 4);
 });
