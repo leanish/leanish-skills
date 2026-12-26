@@ -117,8 +117,9 @@ Registry notes:
   directory and the folders above it, then `NODE_PATH`. Install `yaml` in a tooling directory you trust, outside the
   repositories under review, run from there, and check that no `node_modules` beside the script or in any folder above
   it holds another copy. Exits 2 if it finds none.
-- `harden.mjs --pins <pins.json> <file>...`: edits the files in place (no dry run: work on a clone). `pins.json` maps a
-  floating ref to its pin, same action on both sides; a key matches the `uses:` text exactly, case included:
+- `harden.mjs --clone <clone> --pins <pins.json> <file>...`: edits files of that clone in place (no dry run).
+  `pins.json` maps a floating ref to its pin, same action on both sides; a key matches the `uses:` text exactly,
+  case included:
 
   ```json
   { "actions/checkout@v7": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1" }
@@ -129,9 +130,8 @@ Registry notes:
   is one it can't place a key in safely. It also refuses a file with a value it can't delimit, since text inside it
   could look like a step: an anchor or tag before a value (`&name`, `!!str`), a tab before a value, a space before a
   key's `:`, a flow collection (`{…}`, `[…]`) that doesn't close on its line, or a quoted sequence item spanning
-  lines. And it refuses anything but a regular file (a symbolic link included), and a file under `.github/` reached
-  through a linked directory outside the folder that holds that `.github`. Files processed before a refusal stay
-  edited: check `git status`.
+  lines. And it refuses anything but a regular file inside the clone, reached without a symbolic link. Files processed
+  before a refusal stay edited: check `git status`.
 
 ## Out of scope
 
