@@ -208,23 +208,23 @@ export function harden(original, pins) {
   }).join("");
 }
 
-// The path to edit, if it's a regular file of the clone, reached without a symbolic link. A clone's files come from its
-// contributors, so the caller says where the clone is: it's never worked out from the file's path.
+// The real path to edit, if it's a regular file of the clone and no symbolic link below the clone's folder leads to it. A
+// clone's files come from its contributors, so the caller says where the clone is: it's never worked out from the file's
+// path. The system resolves both paths, because it follows a link before a `..` and `resolve` doesn't.
 function editablePath(clone, path) {
-  const root = resolve(clone);
-  const file = resolve(path);
-  const inClone = relative(root, file);
+  const inClone = relative(resolve(clone), resolve(path));
   if (inClone === "" || inClone === ".." || inClone.startsWith(`..${sep}`) || isAbsolute(inClone)) {
-    throw new Error("refusing to edit a file outside the clone");
+    throw new Error("refusing to edit anything but a file inside the clone");
   }
-  if (realpathSync(file) !== join(realpathSync(root), inClone)) throw new Error("refusing to edit through a symbolic link");
+  const file = realpathSync.native(path);
+  if (file !== join(realpathSync.native(clone), inClone)) throw new Error("refusing to edit through a symbolic link");
   if (!lstatSync(file).isFile()) throw new Error("refusing to edit something that isn't a regular file");
   return file;
 }
 
 if (process.argv[1] && pathToFileURL(realpathSync(process.argv[1])).href === import.meta.url) {
   const args = process.argv.slice(2);
-  if (args[0] !== "--clone" || args[2] !== "--pins" || args.length < 5) {
+  if (args[0] !== "--clone" || !args[1] || args[2] !== "--pins" || args.length < 5) {
     console.error("usage: harden.mjs --clone <clone> --pins <pins.json> <workflow>...");
     process.exitCode = 1;
   } else {
@@ -233,7 +233,6 @@ if (process.argv[1] && pathToFileURL(realpathSync(process.argv[1])).href === imp
       validatePins(pins);
       for (const path of args.slice(4)) {
         try {
-          // Not `path`: with a `..` after a linked folder, the system would open another file than the one checked.
           const file = editablePath(args[1], path);
           const original = readFileSync(file, "utf8");
           const result = harden(original, pins);

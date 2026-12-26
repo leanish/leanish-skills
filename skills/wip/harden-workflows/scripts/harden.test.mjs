@@ -146,7 +146,7 @@ function cloneFixture(t) {
 
 const links = [
   ["a linked file", ["target.yml"], [".github", "workflows", "linked.yml"], []],
-  ["a linked workflows folder", [], [".github", "linked"], ["target.yml"]],
+  ["a linked folder under .github", [], [".github", "linked"], ["target.yml"]],
   ["a linked folder above .github", [], ["linked"], [".github", "workflows", "target.yml"]],
   ["a linked folder on a path without .github", [], ["templates"], ["target.yml"]],
 ];
@@ -162,15 +162,25 @@ for (const [name, to, from, rest] of links) {
   });
 }
 
-test("edits the file it checked when .. follows a linked folder", (t) => {
+test("refuses a path where .. follows a linked folder, since it names two files", (t) => {
   const { dir, clone, source, put, run } = cloneFixture(t);
   const outside = put("outside", ".github", "workflows", "ci.yml");
   mkdirSync(join(dir, "outside", "sub"));
   symlinkSync(join(dir, "outside", "sub"), join(clone, "linked"));
   const result = run(`${clone}/linked/../.github/workflows/ci.yml`);
-  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /through a symbolic link/);
   assert.equal(readFileSync(outside, "utf8"), source);
-  assert.notEqual(readFileSync(join(clone, ".github", "workflows", "ci.yml"), "utf8"), source);
+  assert.equal(readFileSync(join(clone, ".github", "workflows", "ci.yml"), "utf8"), source);
+});
+
+test("refuses a link that stays inside the clone", (t) => {
+  const { clone, source, run } = cloneFixture(t);
+  symlinkSync(join(clone, ".github"), join(clone, "alias"));
+  const result = run(join(clone, "alias", "workflows", "ci.yml"));
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /through a symbolic link/);
+  assert.equal(readFileSync(join(clone, ".github", "workflows", "ci.yml"), "utf8"), source);
 });
 
 test("refuses a file outside the clone and anything but a regular file", (t) => {
@@ -178,12 +188,16 @@ test("refuses a file outside the clone and anything but a regular file", (t) => 
   const sibling = put("clone-2", "ci.yml");
   const outside = run(sibling);
   assert.equal(outside.status, 1);
-  assert.match(outside.stderr, /outside the clone/);
+  assert.match(outside.stderr, /inside the clone/);
   assert.equal(readFileSync(sibling, "utf8"), source);
 
   const directory = run(join(clone, ".github", "workflows"));
   assert.equal(directory.status, 1);
   assert.match(directory.stderr, /isn't a regular file/);
+
+  const noClone = run(".github/workflows/ci.yml", { clone: "", cwd: clone });
+  assert.equal(noClone.status, 1);
+  assert.match(noClone.stderr, /usage:/);
 });
 
 test("edits a regular file of the clone, also by a relative path or in a clone reached through a link", (t) => {
