@@ -131,8 +131,9 @@ Registry notes:
   is one it can't place a key in safely. It also refuses a file with a value it can't delimit, since text inside it
   could look like a step: an anchor or tag before a value (`&name`, `!!str`), a tab before a value, a space before a
   key's `:`, a flow collection (`{…}`, `[…]`) that doesn't close on its line, or a quoted sequence item spanning
-  lines. And it refuses anything but a regular file inside the clone, and any symbolic link below the clone's folder.
-  It stops at the first refusal, and files processed before it stay edited: check `git status`.
+  lines. And it refuses anything but a regular file inside the clone, and a path that symbolic links below the clone's
+  folder take to another place. It stops at the first refusal, and files processed before it stay edited: check
+  `git status`.
 
 ## Out of scope
 

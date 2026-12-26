@@ -208,7 +208,7 @@ export function harden(original, pins) {
   }).join("");
 }
 
-// The real path to edit, if it's a regular file of the clone and no symbolic link below the clone's folder leads to it. A
+// The real path to edit, if it's a regular file and, once links are resolved, it's where `path` says inside the clone. A
 // clone's files come from its contributors, so the caller says where the clone is: it's never worked out from the file's
 // path. The system resolves both paths, because it follows a link before a `..` and `resolve` doesn't.
 function editablePath(clone, path) {
