@@ -25,8 +25,8 @@ Pick the skills and agents when asked. Add `-g` to install them for your user.
 | "What should every session keep in mind?" | [guiding-principles](skills/wip/guiding-principles/SKILL.md) | Any agent with `SKILL.md` support. Automatic loading needs a configured startup hook. |
 | "Why is this costing so much?" | [frugality](skills/wip/frugality/SKILL.md) | Codex |
 
-Install `scrutinize` along with `four-eyes` or `release-flow`: both use it. In Claude Code, `scrutinize` calls
-Codex through `four-eyes`, so it wants that one too. `harden-workflows` needs Node.js and `gh`, and its
+Install `scrutinize` along with `four-eyes` or `release-flow`: both use it. In Claude Code,
+`scrutinize` reviews call Codex with `four-eyes`, so install that one too. `harden-workflows` needs Node.js and `gh`, and its
 audit needs the `yaml` package.
 
 Then call a skill by name: `/four-eyes` in Claude Code, `$frugality` in Codex. To install just one:
@@ -34,6 +34,10 @@ Then call a skill by name: `/four-eyes` in Claude Code, `$frugality` in Codex. T
 ```sh
 npx skills@latest add leanish/leanish-skills --skill four-eyes --skill scrutinize -a claude-code
 ```
+
+`four-eyes` and `code-comments` also come with a one-paragraph rule for every session
+([four-eyes](skills/wip/four-eyes/rule.md), [code-comments](skills/wip/code-comments/rule.md)). Nothing loads it by
+itself: use your agent's startup hook.
 
 These eight are ours and still changing, which is why they live in `wip/`.
 
