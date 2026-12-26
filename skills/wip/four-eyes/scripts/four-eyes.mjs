@@ -44,7 +44,7 @@ const STATUSES = new Set(["started", "failed", "succeeded"]);
 // The model families the user can name, with their default effort. A family resolves,
 // on every call, to its newest listed `gpt-<version>-<family>` in Codex's model cache.
 const HIGHEST = "highest"; // the highest effort the resolved model supports
-const FAMILY_EFFORT = { sol: "high", astra: "medium", luna: HIGHEST };
+const FAMILY_EFFORT = { sol: "medium", astra: "medium", luna: HIGHEST };
 const FAMILY_SLUG_RE = /^gpt-\d+(?:\.\d+)*-([a-z]+)$/;
 const DEFAULT_MODEL = "sol";
 const EFFORTS = ["none", "minimal", "low", "medium", "high", "xhigh", "max", "ultra"]; // lowest first
@@ -944,7 +944,7 @@ Call (the first call on a label starts its thread; later calls resume it):
   node four-eyes.mjs <label> --prompt-file <path> | --message "text" | --stdin | -- <words>
     --model sol|astra|luna|<model>  model for this call; a new label keeps it (default sol).
                                     A family means its newest model in ${MODELS_CACHE_FILE}.
-    --effort <effort>|highest       effort for this call (defaults: sol high, astra medium,
+    --effort <effort>|highest       effort for this call (defaults: sol medium, astra medium,
                                     luna highest); a new label keeps it
     --write                         Codex may edit the workspace on this call (else read-only)
     --wait[=hours]                  on a usage limit, spend cap or no credits, read Codex's

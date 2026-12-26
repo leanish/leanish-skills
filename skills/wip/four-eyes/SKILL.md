@@ -66,7 +66,7 @@ Three read-only Haiku sub-agents review each change that needs review, in parall
 
 - **One label per task, reused**: it holds Codex's thread, so send only what's new. Open a second label only for separate work running in parallel, or for a review that must start fresh.
 - **A review that must start fresh** (unprimed or independent) needs a label no earlier call used. Before and after its first call, do [these checks](REFERENCE.md#a-review-that-must-start-fresh).
-- **Sol** at high, the default, for everything. **Astra** to break a tie (see Settling), and **Astra** or **Luna** when the user or a skill asks for them: `--model astra|luna` (plus `--effort` if needed) on the same label, for one call. The user can override any model or effort.
+- **Sol** at medium, the default, for everything. **Astra** to break a tie (see Settling), and **Astra** or **Luna** when the user or a skill asks for them: `--model astra|luna` (plus `--effort` if needed) on the same label, for one call. The user can override any model or effort.
 - **Every call is read-only unless it passes `--write`**: for implementing, or for builds and tests that write (then tell Codex to change nothing beyond build output). Repeat a call blocked by the sandbox with it.
 - **Codex works in the directory you call from.**
 - **Run calls as background tasks** of the session (Bash `run_in_background`), not detached with `nohup`. Detach only around a restart, with a watcher. A task belongs to the session that started it; a forked session never stops its parent's tasks.

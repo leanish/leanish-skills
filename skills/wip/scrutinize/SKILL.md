@@ -64,7 +64,7 @@ entirely. With none assigned, the roles that apply go to:
 1. **Haiku sub-agents** (Claude's cheapest model) at high effort, in parallel,
    launched by whoever runs this: the claims reviewer, and for a diff the
    checklist reviewer and the gap-hunter.
-2. **Sol** (Codex) at high effort, in a fresh context, takes scope and
+2. **Sol** (Codex) at medium effort, in a fresh context, takes scope and
    correctness in one exhaustive pass. Only after writing its own findings does
    it get the Haiku findings, and it confirms, rebuts or re-rates each with
    evidence. A blocker found in step 1 doesn't skip step 2.
