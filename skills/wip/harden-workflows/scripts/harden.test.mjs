@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { harden } from "./harden.mjs";
 
@@ -119,45 +119,101 @@ test("leaves unchanged files byte-for-byte and prints only changed paths", (t) =
   writeFileSync(changed, workflow("      - uses: actions/checkout@v7\n"));
   const original = workflow(`      - uses: actions/setup-java@${SHA} # v6\n`);
   writeFileSync(untouched, original);
-  const result = spawnSync(process.execPath, [SCRIPT, "--pins", pins, changed, untouched], { encoding: "utf8" });
+  const result = spawnSync(process.execPath, [SCRIPT, "--clone", dir, "--pins", pins, changed, untouched], { encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stdout, `changed ${changed}\n`);
   assert.ok(readFileSync(changed, "utf8").includes("persist-credentials: false"));
   assert.equal(readFileSync(untouched, "utf8"), original);
 });
 
-test("edits only regular files inside the checkout", (t) => {
+function cloneFixture(t) {
   const dir = fixture(t);
   const pins = join(dir, "pins.json");
   writeFileSync(pins, JSON.stringify(PINS));
   const source = workflow("      - uses: actions/checkout@v7\n");
-  const outside = join(dir, "outside");
-  mkdirSync(outside);
-  writeFileSync(join(outside, "target.yml"), source);
+  const put = (...path) => {
+    const file = join(dir, ...path);
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, source);
+    return file;
+  };
   const clone = join(dir, "clone");
-  mkdirSync(join(clone, ".github", "workflows"), { recursive: true });
-  writeFileSync(join(clone, ".github", "workflows", "ci.yml"), source);
-  symlinkSync(join(outside, "target.yml"), join(clone, ".github", "workflows", "linked.yml"));
-  const other = join(dir, "other");
-  mkdirSync(join(other, ".github"), { recursive: true });
-  symlinkSync(outside, join(other, ".github", "workflows"));
-  const run = (path) => spawnSync(process.execPath, [SCRIPT, "--pins", pins, path], { encoding: "utf8" });
+  put("clone", ".github", "workflows", "ci.yml");
+  const run = (path, options = {}) =>
+    spawnSync(process.execPath, [SCRIPT, "--clone", options.clone ?? clone, "--pins", pins, path], { encoding: "utf8", cwd: options.cwd });
+  return { dir, clone, source, put, run };
+}
 
-  const linkedFile = run(join(clone, ".github", "workflows", "linked.yml"));
-  assert.equal(linkedFile.status, 1);
-  assert.match(linkedFile.stderr, /symbolic link/);
-  const linkedDirectory = run(join(other, ".github", "workflows", "target.yml"));
-  assert.equal(linkedDirectory.status, 1);
-  assert.match(linkedDirectory.stderr, /outside its checkout/);
-  assert.equal(readFileSync(join(outside, "target.yml"), "utf8"), source);
+const links = [
+  ["a linked file", ["target.yml"], [".github", "workflows", "linked.yml"], []],
+  ["a linked folder under .github", [], [".github", "linked"], ["target.yml"]],
+  ["a linked folder above .github", [], ["linked"], [".github", "workflows", "target.yml"]],
+  ["a linked folder on a path without .github", [], ["templates"], ["target.yml"]],
+];
+for (const [name, to, from, rest] of links) {
+  test(`doesn't edit outside the clone through ${name}`, (t) => {
+    const { dir, clone, source, put, run } = cloneFixture(t);
+    const target = put("outside", ...rest, ...to);
+    symlinkSync(join(dir, "outside", ...to), join(clone, ...from));
+    const result = run(join(clone, ...from, ...rest));
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /through a symbolic link/);
+    assert.equal(readFileSync(target, "utf8"), source);
+  });
+}
+
+test("refuses a path where .. follows a linked folder, since it names two files", (t) => {
+  const { dir, clone, source, put, run } = cloneFixture(t);
+  const outside = put("outside", ".github", "workflows", "ci.yml");
+  mkdirSync(join(dir, "outside", "sub"));
+  symlinkSync(join(dir, "outside", "sub"), join(clone, "linked"));
+  const result = run(`${clone}/linked/../.github/workflows/ci.yml`);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /through a symbolic link/);
+  assert.equal(readFileSync(outside, "utf8"), source);
+  assert.equal(readFileSync(join(clone, ".github", "workflows", "ci.yml"), "utf8"), source);
+});
+
+test("refuses a link that stays inside the clone", (t) => {
+  const { clone, source, run } = cloneFixture(t);
+  symlinkSync(join(clone, ".github"), join(clone, "alias"));
+  const result = run(join(clone, "alias", "workflows", "ci.yml"));
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /through a symbolic link/);
+  assert.equal(readFileSync(join(clone, ".github", "workflows", "ci.yml"), "utf8"), source);
+});
+
+test("refuses a file outside the clone and anything but a regular file", (t) => {
+  const { clone, source, put, run } = cloneFixture(t);
+  const sibling = put("clone-2", "ci.yml");
+  const outside = run(sibling);
+  assert.equal(outside.status, 1);
+  assert.match(outside.stderr, /inside the clone/);
+  assert.equal(readFileSync(sibling, "utf8"), source);
 
   const directory = run(join(clone, ".github", "workflows"));
   assert.equal(directory.status, 1);
   assert.match(directory.stderr, /isn't a regular file/);
 
-  const regular = run(join(clone, ".github", "workflows", "ci.yml"));
-  assert.equal(regular.status, 0, regular.stderr);
-  assert.ok(readFileSync(join(clone, ".github", "workflows", "ci.yml"), "utf8").includes("persist-credentials: false"));
+  const noClone = run(".github/workflows/ci.yml", { clone: "", cwd: clone });
+  assert.equal(noClone.status, 1);
+  assert.match(noClone.stderr, /usage:/);
+});
+
+test("edits a regular file of the clone, also by a relative path or in a clone reached through a link", (t) => {
+  const { dir, clone, put, run } = cloneFixture(t);
+  const file = () => put("clone", ".github", "workflows", "ci.yml");
+  symlinkSync(clone, join(dir, "linked-clone"));
+  const runs = [
+    () => run(file()),
+    () => run((file(), ".github/workflows/ci.yml"), { clone: ".", cwd: clone }),
+    () => run((file(), join(dir, "linked-clone", ".github", "workflows", "ci.yml")), { clone: join(dir, "linked-clone") }),
+  ];
+  for (const attempt of runs) {
+    const result = attempt();
+    assert.equal(result.status, 0, result.stderr);
+    assert.ok(readFileSync(join(clone, ".github", "workflows", "ci.yml"), "utf8").includes("persist-credentials: false"));
+  }
 });
 
 const refusals = [
@@ -183,7 +239,7 @@ for (const [name, steps, error] of refusals) {
     const source = workflow("      - uses: actions/setup-java@v6\n" + steps);
     writeFileSync(pins, JSON.stringify(PINS));
     writeFileSync(path, source);
-    const result = spawnSync(process.execPath, [SCRIPT, "--pins", pins, path], { encoding: "utf8" });
+    const result = spawnSync(process.execPath, [SCRIPT, "--clone", dir, "--pins", pins, path], { encoding: "utf8" });
     assert.equal(result.status, 1);
     assert.match(result.stderr, error);
     assert.equal(result.stdout, "");

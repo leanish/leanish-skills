@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { lstatSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
-import { basename, dirname, resolve, sep } from "node:path";
+import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 
 function refuse(line, reason) {
@@ -208,39 +208,36 @@ export function harden(original, pins) {
   }).join("");
 }
 
-// Edits only a regular file: not a symbolic link, and, for a path under `.github/`, not reached through a linked
-// directory that leads out of the folder holding that `.github`. A clone's files come from its contributors.
-export function requireEditableFile(path) {
-  const absolute = resolve(path);
-  const stat = lstatSync(absolute);
-  if (stat.isSymbolicLink()) throw new Error("refusing to edit a symbolic link");
-  if (!stat.isFile()) throw new Error("refusing to edit something that isn't a regular file");
-  const real = realpathSync(absolute);
-  if (real !== resolve(realpathSync(dirname(absolute)), basename(absolute))) throw new Error("refusing to edit a symbolic link");
-  const marker = `${sep}.github${sep}`;
-  const at = absolute.lastIndexOf(marker);
-  if (at !== -1) {
-    const root = realpathSync(absolute.slice(0, at) || sep);
-    if (!real.startsWith(root + sep)) throw new Error("refusing to edit a file outside its checkout (reached through a symbolic link)");
+// The real path to edit, if it's a regular file and, once links are resolved, it's where `path` says inside the clone. A
+// clone's files come from its contributors, so the caller says where the clone is: it's never worked out from the file's
+// path. The system resolves both paths, because it follows a link before a `..` and `resolve` doesn't.
+function editablePath(clone, path) {
+  const inClone = relative(resolve(clone), resolve(path));
+  if (inClone === "" || inClone === ".." || inClone.startsWith(`..${sep}`) || isAbsolute(inClone)) {
+    throw new Error("refusing to edit anything but a file inside the clone");
   }
+  const file = realpathSync.native(path);
+  if (file !== join(realpathSync.native(clone), inClone)) throw new Error("refusing to edit through a symbolic link");
+  if (!lstatSync(file).isFile()) throw new Error("refusing to edit something that isn't a regular file");
+  return file;
 }
 
 if (process.argv[1] && pathToFileURL(realpathSync(process.argv[1])).href === import.meta.url) {
   const args = process.argv.slice(2);
-  if (args[0] !== "--pins" || args.length < 3) {
-    console.error("usage: harden.mjs --pins <pins.json> <workflow>...");
+  if (args[0] !== "--clone" || !args[1] || args[2] !== "--pins" || args.length < 5) {
+    console.error("usage: harden.mjs --clone <clone> --pins <pins.json> <workflow>...");
     process.exitCode = 1;
   } else {
     try {
-      const pins = JSON.parse(readFileSync(args[1], "utf8"));
+      const pins = JSON.parse(readFileSync(args[3], "utf8"));
       validatePins(pins);
-      for (const path of args.slice(2)) {
+      for (const path of args.slice(4)) {
         try {
-          requireEditableFile(path);
-          const original = readFileSync(path, "utf8");
+          const file = editablePath(args[1], path);
+          const original = readFileSync(file, "utf8");
           const result = harden(original, pins);
           if (result !== original) {
-            writeFileSync(path, result);
+            writeFileSync(file, result);
             console.log(`changed ${path}`);
           }
         } catch (error) {

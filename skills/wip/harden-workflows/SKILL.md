@@ -30,9 +30,9 @@ worth if that code is hostile. Background, sources and the scripts' contract: [R
 2. **Check each job** against the rules below. Record repository, file, job, rule, and what the credential could do if
    stolen. A blank secrets cell doesn't mean no credential: `id-token: write` mints OIDC tokens a registry may trust.
 3. **Fix** cheapest and safest first: missing `permissions`, write scopes wider than the job, persisted checkout
-   credentials, floating action refs, then structural splits. `node scripts/harden.mjs --pins <pins.json> <file>...`
-   edits files in place (persist-credentials, pins); it refuses files it can't edit safely, including a checkout that
-   already sets `persist-credentials`, so pass only files that need it. Edit a clone, then open PRs.
+   credentials, floating action refs, then structural splits.
+   `node scripts/harden.mjs --clone <clone> --pins <pins.json> <file>...` edits files in place (persist-credentials,
+   pins); it refuses files it can't edit safely, including a checkout that already sets `persist-credentials`, so pass only files that need it. Edit a clone, then open PRs.
 4. **Verify.** Re-run the audit on the clone (`node scripts/audit.mjs --clone <clone>`; it loads `yaml` as
    [Scripts](REFERENCE.md#scripts) says), parse every edited file, check that no job needs git credentials after
    checkout (`git push`, fetching private repositories or submodules, `gh` without an explicit token), and require green CI on every PR. Say what CI didn't exercise (workflow_dispatch jobs, publishing).
