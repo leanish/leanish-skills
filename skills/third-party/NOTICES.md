@@ -22,7 +22,7 @@ pitfalls** (credited by the upstream repo); the skill's own `SKILL.md` declares 
 
 ## Sync provenance
 
-Last synced from upstream on **2026-05-31 12:06:30 EEST (+0300)**:
+Synced from upstream on **2026-05-31 12:06:30 EEST (+0300)**:
 
 - `mattpocock/skills` @ `e3b90b5` — `grill-me`, `grill-with-docs`, `improve-codebase-architecture`
 - `multica-ai/andrej-karpathy-skills` @ `2c60614` — `karpathy-guidelines`
@@ -30,10 +30,10 @@ Last synced from upstream on **2026-05-31 12:06:30 EEST (+0300)**:
 Notes: upstream shares the `CONTEXT-FORMAT.md` and `ADR-FORMAT.md` files used by
 `improve-codebase-architecture` with `grill-with-docs`; this package copies them into
 `improve-codebase-architecture` too, and points its `SKILL.md` links at those copies, so each skill
-remains individually installable. The `agents/openai.yaml` adapter in each skill is a local install
-artifact, not upstream content.
+remains individually installable. The `agents/openai.yaml` adapter in each of these four skills is a
+local install artifact, not upstream content.
 
-Synced on **2026-12-29**:
+Synced from upstream on **2026-12-29**:
 
 - `DietrichGebert/ponytail` @ `c018488` — the five `ponytail` skills
 - `cursor/plugins` @ `af458a9` — `thermo-nuclear-code-quality-review`
