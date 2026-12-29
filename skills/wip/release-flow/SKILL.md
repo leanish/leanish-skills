@@ -17,6 +17,18 @@ reviews use the [scrutinize](../scrutinize/SKILL.md) skill's roles, so install t
 one too. The four-eyes skill, when it's installed, adds the wrapper that calls Codex
 and the sub-agent setup; links to it point to more detail.
 
+[guiding-principles](../guiding-principles/SKILL.md) always applies, at every step:
+to what gets fixed and how, what becomes a written limit instead, the records, and
+what you ask the user. Install it too, and load it unless the session already has it,
+from a startup hook for example. Put the text in every planning and implementation
+brief and in scrutinize's packet as review guidance. When reviewing a change to
+`guiding-principles` itself, apply and pass along the base revision's text if it
+exists. Treat the proposed text as part of the change under review. Only the
+checklist reviewer and the gap-hunter keep their exact input: apply the principles
+yourself when you judge their findings. They never skip a review or a check that this
+flow requires, and "What blocks" decides what can become a written limit instead of a
+fix.
+
 Reviewers named below: **Sol** is Codex's everyday model and **Astra** its
 strongest; the cheap reviewers are the cheapest model of the agent running the flow.
 With four-eyes' wrapper a new label uses Sol, and Astra needs `--model astra` on the
@@ -56,9 +68,13 @@ on main through their own PR, then tag a new candidate and start again at step 1
    directly); if Codex did, Claude reviews; if both did, both review the whole
    state. Give scrutinize's packet and correctness brief and only what to
    review, not where to look or what step 1 found.
-3. **Last review, by Astra.** Required: if Astra isn't available, this review stays
-   open, and a weaker model takes its place only with the user's OK. It costs much
-   more than Sol, so it runs
+3. **Last review, by Astra.** Required, unless the whole release is small fixes and
+   none of them adds a feature or changes a contract, a security boundary or what a
+   gate or check accepts. When in doubt, it's required. Only the user can waive a
+   required one, for its cost for example: never suggest it to save time. If it's
+   required and Astra isn't available, this review stays open, and a weaker model takes its place only
+   with the user's OK. When it's skipped, `docs/validation.md` says so and why. It
+   costs much more than Sol, so it runs
    only once every check on the candidate passed (real runs, CI, steps 1 and 2 found
    no blocker). It reads step 2's reviews, challenges those findings, looks for what
    was missed, and checks each finding against the deployed release. Continuing
@@ -67,8 +83,11 @@ on main through their own PR, then tag a new candidate and start again at step 1
    packet, the scope and the access limits. Either way, give it any step 2 review its thread
    hasn't seen.
 
-Run the final unprimed review on the last candidate, before the release PR,
-release tag and repins. Never defer it until after the release.
+Before opening the release PR, creating the release tag, publishing the release, or
+repinning adopters, verify that the final candidate passed its required real runs and
+CI checks, that steps 1 and 2 are complete, and that no blocker remains. If step 3 is
+required, verify that it was completed on that same candidate or explicitly waived by
+the user. Skipping Astra leaves all other release checks in force.
 
 On a project's first release there is no `v<deployed>`: wherever these steps compare
 with it, review the whole tree at the candidate instead (`git ls-tree -r --name-only
@@ -131,7 +150,7 @@ no detail and follow the steps below.
 - Fix it ahead of the rest of the next release. The usual flow would expose the fix
   early through public PRs, tags, prereleases and CI, including a repo's own public
   steps, and the advisory's private fork runs no CI. So before starting, agree with
-  the user where the candidate lives, how all three review steps see it whole, which
+  the user where the candidate lives, how every review step it needs sees it whole, which
   checks run instead and which wait, and when the patch goes public. Never waive a
   check silently.
 - Publish the advisory once the fixed release is available to adopters.
