@@ -8,6 +8,7 @@ repositories, kept here for reference and reproducible local install. The suite'
 |---|---|---|
 | `grill-me` — one-question-at-a-time grilling of a plan | [mattpocock/skills](https://github.com/mattpocock/skills) | MIT |
 | `grill-with-docs` — grill a plan against repo language; capture terminology/ADRs | [mattpocock/skills](https://github.com/mattpocock/skills) | MIT |
+| `handoff` — summarize a session so another one can continue it | [mattpocock/skills](https://github.com/mattpocock/skills) | MIT |
 | `improve-codebase-architecture` — find architectural "deepening" opportunities | [mattpocock/skills](https://github.com/mattpocock/skills) | MIT |
 | `karpathy-guidelines` — LLM coding guardrails (from Andrej Karpathy's observations) | [multica-ai/andrej-karpathy-skills](https://github.com/multica-ai/andrej-karpathy-skills) | MIT |
 | `ponytail` — the smallest change that fully solves the task | [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail) | MIT |

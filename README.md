@@ -43,10 +43,11 @@ These eight are ours and still changing, which is why they live in `wip/`.
 
 ## Good skills by others
 
-We keep copies of ten MIT-licensed skills, with [credits, licenses and our changes](skills/third-party/NOTICES.md):
+We keep copies of eleven MIT-licensed skills, with [credits, licenses and our changes](skills/third-party/NOTICES.md):
 
 - [grill-me](skills/third-party/grill-me/SKILL.md): questions your plan, one question at a time.
 - [grill-with-docs](skills/third-party/grill-with-docs/SKILL.md): does it in your repository's own vocabulary.
+- [handoff](skills/third-party/handoff/SKILL.md): summarizes a session so another one can continue it.
 - [improve-codebase-architecture](skills/third-party/improve-codebase-architecture/SKILL.md): finds where the design could be
   deeper.
 - [karpathy-guidelines](skills/third-party/karpathy-guidelines/SKILL.md): guardrails for code written by an LLM.
@@ -58,7 +59,8 @@ We keep copies of ten MIT-licensed skills, with [credits, licenses and our chang
 - [thermo-nuclear-code-quality-review](skills/third-party/thermo-nuclear-code-quality-review/SKILL.md): a very strict
   maintainability review.
 
-The ponytail skills and `thermo-nuclear-code-quality-review` are meant to run only when you name them.
+`handoff`, `improve-codebase-architecture`, `thermo-nuclear-code-quality-review` and the ponytail skills are meant to run only
+when you name them.
 
 ## Contributing
 
