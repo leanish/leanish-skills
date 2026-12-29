@@ -1,6 +1,6 @@
 # Why these principles
 
-For whoever edits [SKILL.md](SKILL.md). It isn't loaded with the skill, so the reasons cost no context.
+For whoever edits [SKILL.md](SKILL.md). Startup hooks that read only `SKILL.md` leave these notes out of the session context.
 
 | Principle | Why |
 | --- | --- |
