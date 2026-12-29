@@ -43,13 +43,22 @@ These eight are ours and still changing, which is why they live in `wip/`.
 
 ## Good skills by others
 
-We keep copies of four MIT-licensed skills, with [credits and licenses](skills/third-party/NOTICES.md):
+We keep copies of ten MIT-licensed skills, with [credits, licenses and our changes](skills/third-party/NOTICES.md):
 
 - [grill-me](skills/third-party/grill-me/SKILL.md): questions your plan, one question at a time.
 - [grill-with-docs](skills/third-party/grill-with-docs/SKILL.md): does it in your repository's own vocabulary.
 - [improve-codebase-architecture](skills/third-party/improve-codebase-architecture/SKILL.md): finds where the design could be
   deeper.
 - [karpathy-guidelines](skills/third-party/karpathy-guidelines/SKILL.md): guardrails for code written by an LLM.
+- [ponytail](skills/third-party/ponytail/SKILL.md): the smallest change that fully solves the task. With it come
+  [ponytail-review](skills/third-party/ponytail-review/SKILL.md) for a change,
+  [ponytail-audit](skills/third-party/ponytail-audit/SKILL.md) for a whole repository,
+  [ponytail-debt](skills/third-party/ponytail-debt/SKILL.md) for the shortcuts left behind, and
+  [ponytail-help](skills/third-party/ponytail-help/SKILL.md).
+- [thermo-nuclear-code-quality-review](skills/third-party/thermo-nuclear-code-quality-review/SKILL.md): a very strict
+  maintainability review.
+
+The ponytail skills and `thermo-nuclear-code-quality-review` are meant to run only when you name them.
 
 ## Contributing
 

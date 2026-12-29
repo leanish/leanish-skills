@@ -14,6 +14,8 @@ skill is used as-is unless a local change is noted below.
 | `grill-with-docs` | https://github.com/mattpocock/skills | MIT |
 | `improve-codebase-architecture` | https://github.com/mattpocock/skills | MIT |
 | `karpathy-guidelines` | https://github.com/multica-ai/andrej-karpathy-skills | MIT |
+| `ponytail`, `ponytail-audit`, `ponytail-debt`, `ponytail-help`, `ponytail-review` | https://github.com/DietrichGebert/ponytail | MIT |
+| `thermo-nuclear-code-quality-review` | https://github.com/cursor/plugins (`cursor-team-kit`) | MIT |
 
 `karpathy-guidelines` is itself **derived from Andrej Karpathy's public observations on LLM coding
 pitfalls** (credited by the upstream repo); the skill's own `SKILL.md` declares `license: MIT`.
@@ -31,9 +33,27 @@ Notes: upstream shares the `CONTEXT-FORMAT.md` and `ADR-FORMAT.md` files used by
 remains individually installable. The `agents/openai.yaml` adapter in each skill is a local install
 artifact, not upstream content.
 
+Synced on **2026-12-29**:
+
+- `DietrichGebert/ponytail` @ `c018488` — the five `ponytail` skills
+- `cursor/plugins` @ `af458a9` — `thermo-nuclear-code-quality-review`
+
+## Local changes
+
+The five `ponytail` skills and `thermo-nuclear-code-quality-review` run only when they are named, by the user or
+in instructions the user wrote, such as a scheduled task. Compared with upstream:
+
+- **`description`, in all six:** the triggers ("Use for…", "Use on any coding task…") are replaced with that rule.
+- **`disable-model-invocation: true`, in `thermo-nuclear-code-quality-review`:** removed, because Claude Code then
+  refuses to start the skill from a scheduled task, even one that names it. The rule in the description is an
+  instruction, not a block.
+
+Nothing else differs from upstream. `ponytail-help` still describes the whole plugin, including `ponytail-gain`,
+`ponytail-task-to-pr`, the band and the default mode, which aren't copied here.
+
 ## Copyright notices
 
-Both upstreams are MIT-licensed. Their copyright notices, retained per the MIT terms:
+All four upstreams are MIT-licensed. Their copyright notices, retained per the MIT terms:
 
 - **Copyright (c) 2026 Matt Pocock** — https://github.com/mattpocock/skills
   (`grill-me`, `grill-with-docs`, `improve-codebase-architecture`)
@@ -41,10 +61,14 @@ Both upstreams are MIT-licensed. Their copyright notices, retained per the MIT t
   (`karpathy-guidelines`). The upstream repo declares MIT in its README and in the skill's `SKILL.md`
   frontmatter but **ships no standalone `LICENSE` file**, so there is no exact upstream copyright line
   to quote verbatim; "multica-ai" is the repository owner.
+- **Copyright (c) 2026 DietrichGebert** — https://github.com/DietrichGebert/ponytail
+  (the five `ponytail` skills)
+- **Copyright (c) 2026 Cursor** — https://github.com/cursor/plugins
+  (`thermo-nuclear-code-quality-review`)
 
 ## MIT License
 
-The above copyright holders license their work under the MIT License. Its terms (identical for both):
+The above copyright holders license their work under the MIT License. Its terms (identical for all):
 
 ```
 Permission is hereby granted, free of charge, to any person obtaining a copy
