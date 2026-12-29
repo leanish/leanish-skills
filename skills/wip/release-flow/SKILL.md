@@ -17,6 +17,13 @@ reviews use the [scrutinize](../scrutinize/SKILL.md) skill's roles, so install t
 one too. The four-eyes skill, when it's installed, adds the wrapper that calls Codex
 and the sub-agent setup; links to it point to more detail.
 
+[guiding-principles](../guiding-principles/SKILL.md) always applies, at every step:
+to what gets fixed and how, what becomes a written limit instead, the records, and
+what you ask the user. Install and load it too. Don't count on Codex or a sub-agent
+having it: put its text in scrutinize's packet, as review guidance, and in what you
+send to an implementer. Reviewers that get no packet keep their exact input; judge
+their findings by it. It never skips a review or a check that this flow requires.
+
 Reviewers named below: **Sol** is Codex's everyday model and **Astra** its
 strongest; the cheap reviewers are the cheapest model of the agent running the flow.
 With four-eyes' wrapper a new label uses Sol, and Astra needs `--model astra` on the
@@ -56,8 +63,12 @@ on main through their own PR, then tag a new candidate and start again at step 1
    directly); if Codex did, Claude reviews; if both did, both review the whole
    state. Give scrutinize's packet and correctness brief and only what to
    review, not where to look or what step 1 found.
-3. **Last review, by Astra.** Required: if Astra isn't available, this review stays
-   open, and a weaker model takes its place only with the user's OK. It costs much
+3. **Last review, by Astra.** Required when the release adds a feature, or changes a
+   contract, a security boundary or what a gate or check accepts. In a release with
+   only small fixes it's optional, and the user can waive it in any release, for its
+   cost for example. If it's skipped, say so and why in the release record. When in
+   doubt, it's required. If a required one isn't available, this
+   review stays open, and a weaker model takes its place only with the user's OK. It costs much
    more than Sol, so it runs
    only once every check on the candidate passed (real runs, CI, steps 1 and 2 found
    no blocker). It reads step 2's reviews, challenges those findings, looks for what

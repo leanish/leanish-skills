@@ -16,6 +16,8 @@ Have Codex, an agent outside Claude, check the work, to be more certain that it'
 
 **Sol**, **Astra** and **Luna** are Codex (OpenAI) model families. **Chatz** is Codex working as the second agent. **Haiku** is Claude's cheapest model, run as Claude Code sub-agents, so it isn't external. Always use the newest version of each.
 
+[guiding-principles](../guiding-principles/SKILL.md) always applies, whoever plans, implements or reviews. Install and load it too. Don't count on Codex or a sub-agent having it: put its text in scrutinize's packet, as review guidance, and in an implementer's brief. Reviewers that get no packet keep their exact input; judge their findings by it. It never skips a review that this flow requires.
+
 ## The loop
 
 1. **Plan.** The planner writes numbered items: claim, reason, worth doing (yes/no). The other side does its own pass, agrees or disagrees with reasons, and adds what's missing. In the same call, it does the scope role of [scrutinize](../scrutinize/SKILL.md), with its packet. Every design or logic change gets this step unless it is an exact fix agreed with the Codex reviewer.
