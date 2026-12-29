@@ -29,7 +29,7 @@ Install `scrutinize` and `guiding-principles` along with `four-eyes` or `release
 `scrutinize` reviews call Codex with `four-eyes`, so install that one too. `harden-workflows` needs Node.js and `gh`, and its
 audit needs the `yaml` package.
 
-Then call a skill by name: `/four-eyes` in Claude Code, `$frugality` in Codex. To install just one:
+Then call a skill by name: `/four-eyes` in Claude Code, `$frugality` in Codex. To install only `four-eyes` and the skills it uses:
 
 ```sh
 npx skills@latest add leanish/leanish-skills --skill four-eyes --skill scrutinize --skill guiding-principles -a claude-code

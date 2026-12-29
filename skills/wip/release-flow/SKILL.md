@@ -20,9 +20,11 @@ and the sub-agent setup; links to it point to more detail.
 [guiding-principles](../guiding-principles/SKILL.md) always applies, at every step:
 to what gets fixed and how, what becomes a written limit instead, the records, and
 what you ask the user. Install and load it too. Don't count on Codex or a sub-agent
-having it: put its text in scrutinize's packet, as review guidance, and in what you
-send to an implementer. Reviewers that get no packet keep their exact input; judge
-their findings by it. It never skips a review or a check that this flow requires.
+having it: put its text in every brief to plan or implement, and in what a reviewer
+gets (in scrutinize's packet, as review guidance). Only the checklist reviewer and
+the gap-hunter keep their exact input: apply the principles yourself when you judge
+their findings. They never skip a review or a check that this flow requires, and
+"What blocks" decides what can become a written limit instead of a fix.
 
 Reviewers named below: **Sol** is Codex's everyday model and **Astra** its
 strongest; the cheap reviewers are the cheapest model of the agent running the flow.
@@ -63,13 +65,13 @@ on main through their own PR, then tag a new candidate and start again at step 1
    directly); if Codex did, Claude reviews; if both did, both review the whole
    state. Give scrutinize's packet and correctness brief and only what to
    review, not where to look or what step 1 found.
-3. **Last review, by Astra.** Required when the release adds a feature, or changes a
-   contract, a security boundary or what a gate or check accepts. In a release with
-   only small fixes it's optional, and the user can waive it in any release, for its
-   cost for example. If it's skipped, say so and why in the release record. When in
-   doubt, it's required. If a required one isn't available, this
-   review stays open, and a weaker model takes its place only with the user's OK. It costs much
-   more than Sol, so it runs
+3. **Last review, by Astra.** Required, unless the whole release is small fixes and
+   none of them adds a feature or changes a contract, a security boundary or what a
+   gate or check accepts. When in doubt, it's required. Only the user can waive a
+   required one, for its cost for example: never suggest it to save time. If it's
+   required and Astra isn't available, this review stays open, and a weaker model takes its place only
+   with the user's OK. When it's skipped, `docs/validation.md` says so and why. It
+   costs much more than Sol, so it runs
    only once every check on the candidate passed (real runs, CI, steps 1 and 2 found
    no blocker). It reads step 2's reviews, challenges those findings, looks for what
    was missed, and checks each finding against the deployed release. Continuing
@@ -78,7 +80,7 @@ on main through their own PR, then tag a new candidate and start again at step 1
    packet, the scope and the access limits. Either way, give it any step 2 review its thread
    hasn't seen.
 
-Run the final unprimed review on the last candidate, before the release PR,
+Run steps 1 and 2, and step 3 when it's required, on the last candidate, before the release PR,
 release tag and repins. Never defer it until after the release.
 
 On a project's first release there is no `v<deployed>`: wherever these steps compare
@@ -142,7 +144,7 @@ no detail and follow the steps below.
 - Fix it ahead of the rest of the next release. The usual flow would expose the fix
   early through public PRs, tags, prereleases and CI, including a repo's own public
   steps, and the advisory's private fork runs no CI. So before starting, agree with
-  the user where the candidate lives, how all three review steps see it whole, which
+  the user where the candidate lives, how every review step it needs sees it whole, which
   checks run instead and which wait, and when the patch goes public. Never waive a
   check silently.
 - Publish the advisory once the fixed release is available to adopters.

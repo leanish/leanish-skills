@@ -5,6 +5,9 @@ this session's own directory, written out, inside prompt files too.
 
 ---
 
+The prompts are shortened: except for the checklist reviewer's and the gap-hunter's, each one also carries the text of
+[guiding-principles](../guiding-principles/SKILL.md).
+
 ## A — Claude plans and implements (default)
 
 **Plan.** Claude writes its findings to `<scratch>/payments-review.md`:
@@ -49,10 +52,12 @@ Report: #1, #2, #4 done; #3 skipped as cosmetic; nothing unresolved.
 
 ## B — the user swaps the roles: Sol plans or implements, Claude reviews
 
-**Plan** (read-only, as every call without `--write`):
+**Plan** (read-only, as every call without `--write`). `<scratch>/cache-plan.md` says "Plan how to add a TTL to the
+settings cache in src/cache. Numbered items with reasons; don't edit anything.", followed by the text of
+[guiding-principles](../guiding-principles/SKILL.md):
 
 ```
-node "$SCRIPT" cache-ttl --message "Plan how to add a TTL to the settings cache in src/cache. Numbered items with reasons; don't edit anything."
+node "$SCRIPT" cache-ttl --prompt-file "<scratch>/cache-plan.md"
 ```
 
 Claude reviews the plan and settles it with Codex as in A.
@@ -73,6 +78,7 @@ Network: forbidden. Use synthetic test data. Don't commit or push.
 Run the checkout's documented checks. Report changed files, test commands and
 results, and anything unresolved. Don't ask questions; report missing facts.
 Pass these read, write and network limits to any sub-agent.
+Principles: <the text of guiding-principles>
 ```
 
 Write the brief to `<scratch>/cache-brief.md`, then call (this call only may write):

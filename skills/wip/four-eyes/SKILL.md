@@ -16,7 +16,7 @@ Have Codex, an agent outside Claude, check the work, to be more certain that it'
 
 **Sol**, **Astra** and **Luna** are Codex (OpenAI) model families. **Chatz** is Codex working as the second agent. **Haiku** is Claude's cheapest model, run as Claude Code sub-agents, so it isn't external. Always use the newest version of each.
 
-[guiding-principles](../guiding-principles/SKILL.md) always applies, whoever plans, implements or reviews. Install and load it too. Don't count on Codex or a sub-agent having it: put its text in scrutinize's packet, as review guidance, and in an implementer's brief. Reviewers that get no packet keep their exact input; judge their findings by it. It never skips a review that this flow requires.
+[guiding-principles](../guiding-principles/SKILL.md) always applies, whoever plans, implements or reviews. Install and load it too. Don't count on Codex or a sub-agent having it: put its text in every brief to plan or implement, and in what a reviewer gets (in scrutinize's packet, as review guidance). Only the checklist reviewer and the gap-hunter keep their exact input: apply the principles yourself when you judge their findings. They never skip a review that this flow requires.
 
 ## The loop
 
