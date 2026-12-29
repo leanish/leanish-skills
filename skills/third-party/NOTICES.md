@@ -47,7 +47,7 @@ Synced from upstream on **2026-12-29**:
   the session's ID in the first line, and reports its path. Git doesn't ignore that file by itself, so don't commit it.
 - It records when it was written, and tells the next session to check any state it relies on.
 - It tells the agent to redact secrets and personal information before saving.
-- `disable-model-invocation: true` is added, so in Claude Code only the user can start it, and a scheduled task can't.
+- This copy sets `disable-model-invocation: true` to require manual invocation in Claude Code.
 
 The ideas of dating the document, distrusting old state and redacting come from later upstream versions.
 
@@ -61,7 +61,7 @@ The ideas of dating the document, distrusting old state and redacting come from 
 Using Git history, the HTML report and its diagrams come from later upstream versions. We leave out their CDN assets and
 template, opening the report automatically, the strength of each recommendation and the top recommendation.
 
-In Codex, the adapters of both turn off implicit invocation.
+Both Codex adapters set `allow_implicit_invocation: false`.
 
 The descriptions of the five `ponytail` skills and `thermo-nuclear-code-quality-review` instruct the agent to start
 them only when the user or an instruction from the user explicitly names the skill, including in a scheduled task.
