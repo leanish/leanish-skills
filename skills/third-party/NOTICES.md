@@ -40,8 +40,9 @@ Synced from upstream on **2026-12-29**:
 
 ## Local changes
 
-The five `ponytail` skills and `thermo-nuclear-code-quality-review` run only when they are named, by the user or
-in instructions the user wrote, such as a scheduled task. Compared with upstream:
+The descriptions of the five `ponytail` skills and `thermo-nuclear-code-quality-review` instruct the agent to start
+them only when the user or an instruction from the user explicitly names the skill, including in a scheduled task.
+Compared with upstream:
 
 - **`description`, in all six:** the triggers ("Use for…", "Use on any coding task…") are replaced with that rule.
 - **`disable-model-invocation: true`, in `thermo-nuclear-code-quality-review`:** removed, because Claude Code then
