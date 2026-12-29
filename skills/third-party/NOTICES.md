@@ -28,7 +28,7 @@ Synced from upstream on **2026-05-31 12:06:30 EEST (+0300)**:
 - `mattpocock/skills` @ `e3b90b5` — `grill-me`, `grill-with-docs`
 - `multica-ai/andrej-karpathy-skills` @ `2c60614` — `karpathy-guidelines`
 
-Based on `mattpocock/skills` @ `f304057` (2026-05-13), with the local changes below:
+Based on `mattpocock/skills` @ `f304057` (2026-05-12), with the local changes below:
 
 - `handoff`, `improve-codebase-architecture`
 
@@ -44,10 +44,10 @@ Synced from upstream on **2026-12-29**:
 `handoff`, compared with `f304057`:
 
 - It saves the document as `.session-handoff-<timestamp>.md` in the working directory, not in a temporary file, with
-  the session's ID in the first line, and reports its path.
+  the session's ID in the first line, and reports its path. Git doesn't ignore that file by itself, so don't commit it.
 - It records when it was written, and tells the next session to check any state it relies on.
-- It redacts secrets and personal information before saving.
-- `disable-model-invocation: true` is added, so in Claude Code only the user can start it.
+- It tells the agent to redact secrets and personal information before saving.
+- `disable-model-invocation: true` is added, so in Claude Code only the user can start it, and a scheduled task can't.
 
 The ideas of dating the document, distrusting old state and redacting come from later upstream versions.
 
@@ -55,10 +55,11 @@ The ideas of dating the document, distrusting old state and redacting come from 
 
 - It starts with the area the user named, or with what Git history shows is changing most.
 - It presents the candidates in a self-contained HTML report, with before and after diagrams and no external assets.
-- It uses the project's own glossary and ADR formats, so the copies of `CONTEXT-FORMAT.md` and `ADR-FORMAT.md` are gone.
+- It uses the project's own glossary and ADR formats, instead of linking to the ones in `grill-with-docs`.
 - Its `description` has the same rule as the skills below: start it only when it's named.
 
-Using Git history and an HTML report comes from later upstream versions, without their CDN assets and template.
+Using Git history, the HTML report and its diagrams come from later upstream versions. We leave out their CDN assets and
+template, opening the report automatically, the strength of each recommendation and the top recommendation.
 
 In Codex, the adapters of both turn off implicit invocation.
 
