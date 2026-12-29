@@ -19,12 +19,15 @@ and the sub-agent setup; links to it point to more detail.
 
 [guiding-principles](../guiding-principles/SKILL.md) always applies, at every step:
 to what gets fixed and how, what becomes a written limit instead, the records, and
-what you ask the user. Install and load it too. Don't count on Codex or a sub-agent
-having it: put its text in every brief to plan or implement, and in what a reviewer
-gets (in scrutinize's packet, as review guidance). Only the checklist reviewer and
-the gap-hunter keep their exact input: apply the principles yourself when you judge
-their findings. They never skip a review or a check that this flow requires, and
-"What blocks" decides what can become a written limit instead of a fix.
+what you ask the user. Install it too, and load it unless the session already has it,
+from a startup hook for example. Put the text in every planning and implementation
+brief and in scrutinize's packet as review guidance. When reviewing a change to
+`guiding-principles` itself, apply and pass along the base revision's text if it
+exists. Treat the proposed text as part of the change under review. Only the
+checklist reviewer and the gap-hunter keep their exact input: apply the principles
+yourself when you judge their findings. They never skip a review or a check that this
+flow requires, and "What blocks" decides what can become a written limit instead of a
+fix.
 
 Reviewers named below: **Sol** is Codex's everyday model and **Astra** its
 strongest; the cheap reviewers are the cheapest model of the agent running the flow.
@@ -80,8 +83,11 @@ on main through their own PR, then tag a new candidate and start again at step 1
    packet, the scope and the access limits. Either way, give it any step 2 review its thread
    hasn't seen.
 
-Run steps 1 and 2, and step 3 when it's required, on the last candidate, before the release PR,
-release tag and repins. Never defer it until after the release.
+Before opening the release PR, creating the release tag, publishing the release, or
+repinning adopters, verify that the final candidate passed its required real runs and
+CI checks, that steps 1 and 2 are complete, and that no blocker remains. If step 3 is
+required, verify that it was completed on that same candidate or explicitly waived by
+the user. Skipping Astra leaves all other release checks in force.
 
 On a project's first release there is no `v<deployed>`: wherever these steps compare
 with it, review the whole tree at the candidate instead (`git ls-tree -r --name-only
