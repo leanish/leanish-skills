@@ -19,8 +19,7 @@ reviewer and the gap-hunter: they look for problems unfiltered, and you judge wh
 find. It never removes a review or check required here.
 
 Reviewer roles and their inputs come from [scrutinize](../scrutinize/SKILL.md). Call Codex
-as [four-eyes](../four-eyes/SKILL.md) says, if installed. **Sol** is Codex's everyday
-model and **Astra** its strongest: check which one answered.
+(Sol and Astra are its models) as [four-eyes](../four-eyes/SKILL.md) says, if installed.
 
 ## 1. Review
 
