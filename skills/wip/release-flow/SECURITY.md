@@ -1,15 +1,15 @@
 # Limits someone could exploit
 
 This applies when a problem in a public repo lets someone do more than their access
-allows. Other limits are documented publicly. Being private doesn't change whether it
-blocks.
+allows. Other limits are documented publicly. It blocks a release like any
+other problem, even while it's kept private.
 
 - **Keep it out of all public text until adopters can install the fix:** commits, PRs,
-  issues, records, release notes and reports. Don't claim there are no limits either. If
-  it's already public, add no detail.
-- **Tell the user privately** and put the details in a draft GitHub security advisory.
+  review comments, issues, records, the CHANGELOG, release notes and reports. Don't claim
+  there are no limits either. If it's already public, add no detail and do the rest.
+- **Tell the user privately,** keep the reviewers' replies in the session, and put the details in a draft GitHub security advisory.
   If you can't create it, the user does.
-- **Fix it before the rest of the next release.** Public PRs, tags and CI would reveal
+- **Fix it before the rest of the next release.** Public PRs, tags, prereleases and CI would reveal
   the fix, and the advisory's private fork runs no CI. Before starting, agree with the
   user where the commit and candidate live, how each reviewer sees all of it, which
   checks run instead or wait, and when it goes public. Never skip a check silently.
