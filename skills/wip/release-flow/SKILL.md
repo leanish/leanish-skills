@@ -39,16 +39,19 @@ main, by full SHA:
    - Fix the rest in one PR. Whoever implemented the release fixes them; Sol only reviews.
    - Iterate in the same thread until you both agree.
    - Merge, and **go back to step 1** on the new commit.
-4. **With no blockers left, Astra reviews in that same Sol thread,** once CI is green. It
-   challenges Sol's findings and looks for what was missed. If it finds a blocker, go to
-   step 3 in the same thread, with Sol again.
-5. **With no blockers left, cut the release candidate.**
+4. **With the earlier reviews complete and no blockers left, Astra reviews in that same
+   Sol thread,** once CI is green. It challenges Sol's findings and looks for what was
+   missed. If Astra or pre-tag CI finds a blocker, go to step 3 in the same Sol thread.
+5. **Cut the release candidate after CI passes and all required reviews are complete with
+   no blockers left.**
 
 - **Everything** means all changes since the deployed release (`git diff v<deployed>
   <sha>`), or the whole tree on a first release. Each reviewer reports all it finds in one
-  pass.
-- **If Codex wrote the changes,** Claude takes Sol's place, in a fresh context each time
-  step 2 runs, and Astra starts its own thread.
+  pass. On a first release, the checklist marks each case handled or unhandled, and the
+  gap-hunter asks "What is broken here, or lets through something it shouldn't?"
+- **If Codex wrote the changes,** use Claude in place of Sol throughout this loop, with a
+  fresh context for each step 2 pass. Astra starts its own thread with Claude's findings.
+  Review Astra's fixes in the Claude thread used for step 2.
 - **At the second blocker in the same feature,** don't just fix it again: agree with Sol
   whether to simplify or remove the feature. Ask the user before removing one.
 - **Skip Astra only** when the release is all small fixes and changes no feature,
@@ -108,9 +111,9 @@ anywhere public.
 
 ## 4. Publish
 
-- Squash-merge. If the diff from the candidate still shows only the release metadata, tag
-  that exact commit `v<version>` (lightweight, by full SHA). If not, stop and tell the
-  user.
+- Squash-merge and verify that the merge commit's tree matches the checked release PR
+  head. If it matches, tag the exact merge commit `v<version>` (lightweight, by full SHA).
+  Otherwise stop and tell the user.
 - Publishing to a registry needs the user's explicit OK, **before** creating the GitHub
   release if that starts it. Wait for the merge commit's checks if the publish needs them.
 - Create the GitHub release with the fixes and a link to the CHANGELOG.
