@@ -32,7 +32,7 @@ Settle each step before the next. Corrections and follow-ups, including later re
 At the end, tell the user:
 
 - what was done, what was skipped and why, and what is unresolved;
-- pre-existing problems a review found outside the change: propose an issue per cause, with its evidence, unless one is already open, and let the user decide whether to open it. Anything exploitable stays out of public issues (see "Exploitable limitations" in release-flow).
+- pre-existing problems a review found outside the change: propose an issue per cause, with its evidence, unless one is already open, and let the user decide whether to open it. Anything exploitable stays out of public issues (see [release-flow's SECURITY.md](../release-flow/SECURITY.md)).
 
 Releases follow [release-flow](../release-flow/SKILL.md) when it's installed (`npx skills@latest add leanish/leanish-skills --skill release-flow -a <agent>`); without it, the repo's own release docs.
 
@@ -56,7 +56,7 @@ Three read-only Haiku sub-agents review each change that needs review, in parall
 
 - The claims reviewer checks the drafted PR text against the local check output. It runs again when either, or the code behind a claim, changes, or CI disagrees.
 - Whoever reviews correctness gets their findings only after writing its own, and confirms, rebuts or re-rates each with evidence. Claude resolves the dismissals that change the verdict and anything material still open, reading the code only where a finding needs it.
-- Start each one fresh, never as a fork, so it doesn't see this conversation. Define them with `model: haiku` and `autoCompactWindow: 100000` in the sub-agent's frontmatter, and keep their reads narrow: above about 100K tokens a prompt costs several times more.
+- Start each one fresh, never as a fork, so it doesn't see this conversation. Define them with `model: haiku`, `effort: high` and `autoCompactWindow: 100000` in the sub-agent's frontmatter, and keep their reads narrow: above about 100K tokens a prompt costs several times more.
 - A Haiku sub-agent may also write mechanical, low-risk edits (docs, comments, a reviewed patch) with tight self-checks; Claude reviews its whole diff as its own.
 
 ## Calling Chatz
