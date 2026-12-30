@@ -18,7 +18,7 @@ Pick the skills and agents when asked. Add `-g` to install them for your user.
 | --- | --- | --- |
 | "Is this really right?" A second model reviews the plan, the code and the result | [four-eyes](skills/wip/four-eyes/SKILL.md) | Claude Code, with Node.js and the Codex CLI |
 | "Does this solve the problem, or just grow?" | [scrutinize](skills/wip/scrutinize/SKILL.md) | Claude Code, Codex |
-| "Can we ship it?" Release candidates, publishing and adopters | [release-flow](skills/wip/release-flow/SKILL.md) | Claude Code, Codex |
+| "Can we ship it?" Release candidates, publishing and adopters | [release-flow](skills/wip/release-flow/SKILL.md) | Claude Code, or Codex with Claude Code for the Haiku reviews |
 | "What could a bad dependency do in our CI?" | [harden-workflows](skills/wip/harden-workflows/SKILL.md) | Claude Code, Codex |
 | "Will reviewers understand this PR?" | [pr-description](skills/wip/pr-description/SKILL.md) | Any agent with `SKILL.md` support |
 | "Is this comment worth keeping, or is it a test?" | [code-comments](skills/wip/code-comments/SKILL.md) | Any agent with `SKILL.md` support |
