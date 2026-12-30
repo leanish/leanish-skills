@@ -103,9 +103,11 @@ anywhere public.
   Report skipped tests: they prove nothing.
 - If CI fails, find out why. Rerun it only for a flake or an environment failure. Fix a
   mistake in the metadata in this PR; anything else is a blocker and goes back to Review.
-- Right before merging, check that nothing else got in: main is still at the candidate's
-  commit, and `git diff v<rc> HEAD` shows only the changes above. Otherwise, go back to
-  Review. Once there's a new candidate, merge main into this branch; do not force-push.
+- Right before merging, check that nothing else got in:
+  - If main moved past the candidate's commit, go back to Review. Once there's a new
+    candidate, merge main into this branch; do not force-push.
+  - If `git diff v<rc> HEAD` shows more than the changes above, take it out and wait for
+    CI again.
 
 ## 4. Publish
 
