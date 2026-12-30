@@ -11,7 +11,8 @@ description: >-
 
 **Review → release candidate → release PR → publish → adopters.**
 
-The repo's own release docs win over these defaults.
+A request to release covers every step, publishing included. The repo's own release docs
+win over these defaults.
 
 Follow [guiding-principles](../guiding-principles/SKILL.md), and give its text to whoever
 plans, implements or reviews, so it guides them too. The exceptions are the checklist
@@ -19,20 +20,19 @@ reviewer and the gap-hunter: they look for problems unfiltered, and you judge wh
 find. It never removes a review or check required here.
 
 Reviewer roles and their inputs come from [scrutinize](../scrutinize/SKILL.md). Call Codex
-(Sol and Astra are its models) as [four-eyes](../four-eyes/SKILL.md) says, if installed.
+as [four-eyes](../four-eyes/SKILL.md) says, if installed.
 
 ## 1. Review
 
 Make the docs match what changed since the last release. Then review a fixed commit of
 main, by full SHA:
 
-1. **Haiku reviews:** scrutinize's claims reviewer, checklist reviewer and gap-hunter, in
-   parallel. The claims reviewer also gets the release's issues. If they find a blocker
-   under "What blocks", don't go on to step 2: fix it as in step 3, with a Sol thread
-   opened for that fix.
-2. **A new Sol reviews everything,** in a new thread every time, with scrutinize's packet
-   and correctness brief, without being told where to look or what was found before. Once
-   it has written its own findings, it settles the Haiku ones.
+1. **Haiku reviews:** run scrutinize's Haiku reviewers in parallel. The claims reviewer
+   also gets the release's issues. If they find a blocker under "What blocks", don't go on
+   to step 2: fix it as in step 3, with a Sol thread opened for that fix.
+2. **A new Sol reviews everything,** in a new thread every time, as scrutinize's
+   correctness reviewer. Don't tell it where to look or what was found before. Only after
+   it writes its own findings, give it the Haiku ones, to confirm or reject each.
 3. **If it finds blockers, fix them and review the fixes with the same Sol:**
    - Check each one against "What blocks" first: it may be minor.
    - Fix the rest in one PR. Whoever implemented the release fixes them; Sol only reviews.
@@ -103,18 +103,15 @@ anywhere public.
   Report skipped tests: they prove nothing.
 - If CI fails, find out why. Rerun it only for a flake or an environment failure. Fix a
   mistake in the metadata in this PR; anything else is a blocker and goes back to Review.
-- Update the branch by merging main; never force-push unless the user asks.
-- Right before merging, main must still be at the candidate's commit, and `git diff v<rc>
-  HEAD` must show only the above. Anything else goes back to Review.
-- Merge only if the user asked for it or authorized this flow.
+- Right before merging, check that nothing else got in: main is still at the candidate's
+  commit, and `git diff v<rc> HEAD` shows only the changes above. Otherwise, go back to
+  Review. Once there's a new candidate, merge main into this branch; do not force-push.
 
 ## 4. Publish
 
 - Squash-merge and verify that the merge commit's tree matches the checked release PR
   head. If it matches, tag the exact merge commit `v<version>` (lightweight, by full SHA).
   Otherwise stop and tell the user.
-- Publishing to a registry needs the user's explicit OK, **before** creating the GitHub
-  release if that starts it. Wait for the merge commit's checks if the publish needs them.
 - Create the GitHub release with the fixes and a link to the CHANGELOG.
 - Open a PR that only starts the next development version and a new "Unreleased".
 
